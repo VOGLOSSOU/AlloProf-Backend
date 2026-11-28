@@ -1,4 +1,4 @@
-# AlloProf — Brief frontend
+# Trouve Un Prof - Brief frontend
 
 > Document 1/3. À lire en premier. Les deux autres :
 > - `02-API.md` : toutes les routes, leurs entrées et leurs réponses exactes.
@@ -6,7 +6,7 @@
 
 ## 1. Le produit
 
-AlloProf met en relation des familles (ou des adultes) avec des **professeurs de maison**, au Bénin (villes : Cotonou, Abomey-Calavi, Porto-Novo, Parakou ; monnaie : FCFA ; fuseau : `Africa/Porto-Novo`, UTC+1).
+Trouve Un Prof (anciennement AlloProf, domaine `trouveunprof.com`) met en relation des familles (ou des adultes) avec des **professeurs de maison**, au Bénin (villes : Cotonou, Abomey-Calavi, Porto-Novo, Parakou ; monnaie : FCFA ; fuseau : `Africa/Porto-Novo`, UTC+1).
 
 Ce n'est **pas un catalogue** : le client ne choisit pas son prof. Le parcours est le suivant.
 
@@ -78,6 +78,8 @@ Un seul module (ex. `lib/api.ts`) qui :
 app/
   (public)/
     page.tsx                      accueil
+    a-propos/page.tsx             page À propos
+    credits/page.tsx              crédits des photos
     connexion/page.tsx
     inscription/page.tsx
     invitation/page.tsx           ?token=  (activation prof)

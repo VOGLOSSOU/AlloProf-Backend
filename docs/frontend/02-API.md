@@ -1,4 +1,4 @@
-# AlloProf — Référence de l'API
+# Trouve Un Prof - Référence de l'API
 
 > Document 2/3. Formes exactes des requêtes et des réponses, relevées dans le code du backend (`../AlloProf-Backend`).
 > En cas de doute, lire `routes/`, `validators/` (règles de validation Zod) et `controllers/` du backend.

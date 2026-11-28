@@ -28,8 +28,8 @@ async function main() {
 
   await User.create({
     role: 'ADMIN',
-    nom: ADMIN_NOM || 'Admin',
-    prenom: ADMIN_PRENOM || 'AlloProf',
+    nom: ADMIN_NOM || 'Trouve Un Prof',
+    prenom: ADMIN_PRENOM || 'Admin',
     email: ADMIN_EMAIL,
     telephone: ADMIN_TELEPHONE,
     passwordHash,

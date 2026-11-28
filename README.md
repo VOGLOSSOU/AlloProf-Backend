@@ -1,6 +1,6 @@
-# AlloProf - Backend
+# Trouve Un Prof - Backend
 
-API de la plateforme AlloProf : mise en relation de clients avec des professeurs de maison, planning des séances, émargement par code secret et suivi des paiements.
+API de la plateforme Trouve Un Prof (anciennement AlloProf, site : https://trouveunprof.com) : mise en relation de clients avec des professeurs de maison, planning des séances, émargement par code secret et suivi des paiements.
 
 Stack : Node.js (>= 20), Express 5, Sequelize 6, MySQL 8.0.16+ ou MariaDB 10.5+ (dev : MariaDB 11.8 chez Hostinger).
 

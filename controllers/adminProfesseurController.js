@@ -35,7 +35,7 @@ function invitationPourAdmin(user, { token, expiresAt }) {
   return {
     lien,
     expireLe: expiresAt,
-    message: `Bonjour ${user.prenom}, votre compte professeur AlloProf a ete cree. `
+    message: `Bonjour ${user.prenom}, votre compte professeur Trouve Un Prof a été créé. `
       + `Activez-le en choisissant votre mot de passe avec ce lien (valable 7 jours) : ${lien}`,
   };
 }

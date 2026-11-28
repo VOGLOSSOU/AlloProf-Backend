@@ -21,7 +21,7 @@ async function start() {
   }
 
   const server = app.listen(PORT, () => {
-    console.log(`AlloProf API demarree sur http://localhost:${PORT}/api`);
+    console.log(`API Trouve Un Prof demarree sur http://localhost:${PORT}/api`);
   });
 
   if (process.env.DISABLE_JOBS !== 'true') startScheduler();

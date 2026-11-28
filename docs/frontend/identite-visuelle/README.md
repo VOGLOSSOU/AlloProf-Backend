@@ -1,9 +1,9 @@
-# AlloProf — Identité visuelle
+# Trouve Un Prof - Identité visuelle
 
-La référence pour tout ce qui porte la marque AlloProf : applications, affiches, maquettes, réseaux sociaux.
+La référence pour tout ce qui porte la marque Trouve Un Prof : applications, affiches, maquettes, réseaux sociaux.
 
 - Couleurs en version machine : [`tokens.json`](tokens.json)
-- Logo : [`logo-icone.svg`](logo-icone.svg)
+- Logo : [`logos/symbole.png`](logos/symbole.png)
 - Dans le frontend, ces valeurs vivent dans `app/globals.css`. Si une couleur change, mettre à jour les deux endroits.
 
 ## Couleurs
@@ -40,11 +40,21 @@ La référence pour tout ce qui porte la marque AlloProf : applications, affiche
 
 ## Logo
 
-Un carré pétrole aux coins arrondis, avec une toque de diplômé ambre, suivi du mot « AlloProf » en Geist semi-gras.
+Le logo est un **symbole carré, sans écriture** : une toque de professeur au-dessus d'un combiné de téléphone. Il réunit le prof et l'appel, et l'ensemble évoque un visage souriant coiffé d'une toque.
 
-- Le fichier `logo-icone.svg` contient uniquement l'icône. C'est aussi le favicon de l'application.
-- Ne pas changer ses couleurs, ni le déformer.
-- Ce logo est provisoire : il utilise l'icône « graduation-cap » de Lucide (licence ISC), qui n'est pas exclusive à AlloProf. Prévoir un logo dédié pour un dépôt de marque.
+**Fichier source unique : `logos/symbole.png`** (1024 x 1024 px, coins transparents). Toutes les icônes du site en sont tirées :
+
+| Fichier | Usage |
+|---|---|
+| `public/symbole.png` | Logo affiché sur le site |
+| `app/favicon.ico`, `app/icon.png` | Favicon |
+| `app/apple-icon.png` | Écran d'accueil iPhone (fond plein) |
+| `public/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Écran d'accueil Android |
+| `app/opengraph-image.png` | Aperçu au partage d'un lien (1200 x 630 px) |
+
+- Dans l'en-tête du site, le symbole est suivi du nom « Trouve Un Prof » en texte (Geist semi-gras).
+- Ne pas changer les couleurs, ne pas déformer, et laisser autour du symbole un espace au moins égal à un quart de sa largeur.
+- Le carré étant pétrole, l'utiliser sur fond clair : sur un fond pétrole, il disparaîtrait.
 
 ## Typographie
 
@@ -54,3 +64,7 @@ Un carré pétrole aux coins arrondis, avec une toque de diplômé ambre, suivi 
 ## Formes
 
 Coins arrondis (rayon de base 10 px, cartes un peu plus), fonds clairs, peu d'images : la plupart des utilisateurs sont sur téléphone, parfois avec une connexion lente.
+
+## Écriture
+
+Pas de tiret long (`—`, `–`) dans les textes visibles : utiliser `-` ou `:`.

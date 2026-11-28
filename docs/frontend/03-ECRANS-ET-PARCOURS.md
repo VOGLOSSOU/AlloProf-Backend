@@ -1,4 +1,4 @@
-# AlloProf — Écrans et parcours
+# Trouve Un Prof - Écrans et parcours
 
 > Document 3/3. Pour chaque écran : à quoi il sert, quelles routes il appelle (détail dans `02-API.md`) et les règles d'interface.
 > Les routes d'API sont notées sans le préfixe `/api`.
@@ -107,8 +107,17 @@ Cliquer sur une notification la marque comme lue (`POST /notifications/:id/lire`
   1. « Décrivez votre besoin » ;
   2. « Nous trouvons le professeur » ;
   3. « Suivez chaque cours avec un code de présence ».
-- Afficher les villes couvertes (`GET /referentiels`) et deux boutons : « Trouver un professeur » (vers `/inscription`) et « Se connecter ».
+- Deux boutons : « Trouver un professeur » (vers `/inscription`) et « Se connecter ».
+- Couverture mondiale : ne citer aucun pays ni aucune ville dans les textes.
 - Rendu serveur pour le référencement.
+- Photos dans `public/images/` : provenance et limites dans `identite-visuelle/CREDITS-PHOTOS.md`.
+
+### `/a-propos`
+- Page vitrine liée depuis la section « À propos » de l'accueil : présentation, façon de travailler, intervention à domicile, questions fréquentes.
+- Rendu serveur. Ne publier que des faits vérifiés : pas de chiffres, d'avis ou d'équipe inventés.
+
+### `/credits`
+- Crédits des photos (auteur, source, licence), lié depuis le pied de page. Obligatoire pour les photos sous licence CC BY et CC BY-SA.
 
 ### `/inscription`
 - Champs : nom, prénom, email, téléphone, mot de passe, adresse (optionnelle).
@@ -125,7 +134,7 @@ Cliquer sur une notification la marque comme lue (`POST /notifications/:id/lire`
 Dépend de l'envoi d'emails, désactivé pour l'instant. Pour plus tard : pages `/mot-de-passe-oublie` (`POST /auth/password/forgot`) et `/reset-password?token=` (`POST /auth/password/reset`).
 
 ### `/invitation?token=` — Activation du compte prof
-- Message « Bienvenue sur AlloProf, choisissez votre mot de passe », champs mot de passe et confirmation.
+- Message « Bienvenue sur Trouve Un Prof, choisissez votre mot de passe », champs mot de passe et confirmation.
 - Appelle `POST /auth/invitation/accept`, stocke la session puis redirige vers `/prof`.
 - Sur un 400 : « Ce lien n'est plus valide, demandez-en un nouveau à l'administrateur. »
 
@@ -138,7 +147,7 @@ Barre de navigation en bas : **Accueil**, **Demandes**, **Calendrier**, **Paieme
 **1. En haut : « Mes cours aujourd'hui »** (`GET /client/seances/aujourdhui`). C'est l'écran le plus important du client.
 - Pour chaque séance du jour, une carte avec le nom du prof, l'horaire et le **code à 6 chiffres en très grand** (police mono, chiffres espacés : `482 913`).
 - Texte d'aide : « Donnez ce code à votre professeur au début du cours ».
-- Boutons « Copier » et « Envoyer par WhatsApp » au téléphone du prof (`https://wa.me/<tel sans +>?text=Code AlloProf du jour : 482913`).
+- Boutons « Copier » et « Envoyer par WhatsApp » au téléphone du prof (`https://wa.me/<tel sans +>?text=Code Trouve Un Prof du jour : 482913`).
 - **N'appeler cette route que sur cette page**, à l'ouverture : l'appel génère le code.
 - Rafraîchir quand la fenêtre reprend le focus. Une séance validée disparaît de la liste ; afficher alors un message « Cours validé ✓ » à partir des notifications `SEANCE_VALIDEE`, ou simplement l'état vide.
 - État vide : « Pas de cours aujourd'hui ».
@@ -161,7 +170,7 @@ Les référentiels viennent de `GET /referentiels`. Le formulaire peut être en 
    - **durée d'une séance** (`dureeSeanceMinutes`, puces 1 h, 1 h 30, 2 h, 3 h, envoyées en minutes : 60, 90, 120, 180 ; optionnel) ;
    - budget mensuel en FCFA (optionnel) ;
    - **sexe du professeur** (`sexeProfSouhaite`, choix segmenté : Peu importe, Un homme, Une femme ; « Peu importe » présélectionné) ;
-   - attentes sur le prof (optionnel, ex. « expérience du BEPC »). Ne plus citer « une femme » en exemple : c'est maintenant un champ dédié.
+   - attentes sur le prof (optionnel, ex. « expérience du brevet ou du bac »). Ne plus citer « une femme » en exemple : c'est maintenant un champ dédié.
 
    Le récapitulatif reprend ces nouveaux champs. Une préférence non renseignée s'affiche « Pas de préférence ».
 5. **Récapitulatif**, puis « Envoyer ma demande » : `POST /client/demandes`, puis redirection vers le détail avec le toast « Demande envoyée, nous vous recontactons rapidement ».
@@ -174,7 +183,7 @@ Cartes (`GET /client/demandes`, paginée, filtre par statut en onglets) : matiè
 - **Frise d'avancement** : Envoyée, puis Recherche en cours, puis Professeur trouvé (cas `ANNULEE` et `REJETEE` à part).
 - Si une assignation `ACTIVE` existe (`assignations[0]` avec `statut === 'ACTIVE'`), une carte **« Votre professeur »** affiche :
   - le nom du prof, son téléphone (bouton appeler `tel:` et bouton WhatsApp) ;
-  - le planning hebdo (« Lundi 16h00 – 18h00 ») ;
+  - le planning hebdo (« Lundi 16h00 - 18h00 ») ;
   - le tarif (`tarifClient` et unité) et la date de début.
 - Bouton « Annuler la demande » visible seulement si le statut est `EN_ATTENTE` ou `EN_RECHERCHE`, avec une boîte de confirmation, puis `POST /client/demandes/:id/annuler`.
 
@@ -195,7 +204,7 @@ Barre de navigation en bas : **Aujourd'hui**, **Calendrier**, **Missions**, **Pa
    - **`PREVUE`** : un champ **« Code du client »**, 6 cases (OTP input de shadcn, clavier numérique `inputMode="numeric"`), et un bouton « Valider ma présence » qui appelle `POST /prof/seances/:id/valider`.
      - En cas de succès : la carte passe en vert « Présence validée ✓ ».
      - En cas d'erreur : afficher le message de l'API ; pour « encore N essai(s) », afficher N en évidence.
-     - Si `codeGenereLe === null`, afficher en plus : « Le client n'a pas encore ouvert son code, demandez-lui d'ouvrir l'application AlloProf ».
+     - Si `codeGenereLe === null`, afficher en plus : « Le client n'a pas encore ouvert son code, demandez-lui d'ouvrir l'application Trouve Un Prof ».
    - **`PREVUE` bloquée** (`tentativesEchouees >= 5`) : désactiver la saisie et afficher « Validation bloquée, l'administrateur a été prévenu ».
    - **`EFFECTUEE`** : vert, heure de validation.
    - **`ANNULEE`** : gris avec le motif.

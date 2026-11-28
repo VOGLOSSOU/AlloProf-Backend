@@ -38,7 +38,7 @@ function invitationLink(token) {
 function sendPasswordReset(user, token) {
   return sendMail({
     to: user.email,
-    subject: 'AlloProf - reinitialisation de votre mot de passe',
+    subject: 'Trouve Un Prof - réinitialisation de votre mot de passe',
     text: [
       `Bonjour ${user.prenom},`,
       '',
