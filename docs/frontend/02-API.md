@@ -38,6 +38,10 @@ type StatutCompte = 'ACTIF' | 'SUSPENDU';
 type Disponibilite = 'DISPONIBLE' | 'INDISPONIBLE';
 type TypeBeneficiaire = 'ENFANT' | 'SOI_MEME';
 type JourSouhaite = 'LUNDI' | 'MARDI' | 'MERCREDI' | 'JEUDI' | 'VENDREDI' | 'SAMEDI' | 'DIMANCHE';
+type PlageHoraire = 'MATIN' | 'APRES_MIDI' | 'SOIR';
+type SexeProfSouhaite = 'HOMME' | 'FEMME' | 'INDIFFERENT';
+type LieuCours = 'DOMICILE' | 'EN_LIGNE' | 'INDIFFERENT';
+type Sexe = 'HOMME' | 'FEMME';
 type StatutDemande = 'EN_ATTENTE' | 'EN_RECHERCHE' | 'ASSIGNEE' | 'ANNULEE' | 'REJETEE';
 type StatutAssignation = 'ACTIVE' | 'SUSPENDUE' | 'TERMINEE';
 type UniteTarif = 'SEANCE' | 'HEURE' | 'MOIS';
@@ -71,7 +75,7 @@ interface User extends UserPublic { // utilisateur connecté (/auth/*)
 
 interface Client { userId: number; adresse: string | null; user?: UserPublic }
 
-interface Professeur { userId: number; bio: string | null; disponibilite: Disponibilite; user?: UserPublic }
+interface Professeur { userId: number; bio: string | null; sexe: Sexe | null; disponibilite: Disponibilite; user?: UserPublic }
 interface ProfesseurAvecReferentiels extends Professeur {
   specialites: Specialite[]; villes: Ville[]; niveaux: Niveau[];
 }
@@ -87,6 +91,11 @@ interface Demande {
   description: string;
   budget: string | null;              // absent pour le PROF
   joursSouhaites: JourSouhaite[] | null;
+  plagesHoraires: PlageHoraire[] | null;  // null = pas de préférence
+  seancesParSemaine: number | null;       // 1 à 7
+  dureeSeanceMinutes: number | null;      // 30 à 480
+  sexeProfSouhaite: SexeProfSouhaite;     // absent pour le PROF
+  lieuCours: LieuCours;
   caracteristiquesProf: string | null;
   statut: StatutDemande;
   traiteePar: number | null;          // ADMIN uniquement
@@ -257,6 +266,11 @@ Activation d'un compte prof depuis `FRONT_URL/invitation?token=...`.
   quartier?: string | null;            // max 120
   budget?: number | null;              // >= 0, en FCFA
   joursSouhaites?: JourSouhaite[] | null;
+  plagesHoraires?: PlageHoraire[] | null;      // plusieurs choix, doublons retirés
+  seancesParSemaine?: number | null;           // entier de 1 à 7
+  dureeSeanceMinutes?: number | null;          // entier de 30 à 480 (proposer 60, 90, 120, 180)
+  sexeProfSouhaite?: SexeProfSouhaite;         // défaut INDIFFERENT
+  lieuCours?: LieuCours;                       // défaut DOMICILE
   caracteristiquesProf?: string | null; // max 2000
 }
 // 201 : Demande (+ assignations: [])
@@ -371,7 +385,11 @@ Comme ci-dessus, avec en plus `admin: UserPublic | null` (l'admin qui l'a trait�
 `ASSIGNEE` est posé automatiquement à la création d'une assignation. Une demande `ASSIGNEE` ou `ANNULEE` ne change pas de statut ici (409), mais sa note reste modifiable. Le client est notifié du changement de statut.
 
 #### `GET /admin/demandes/:id/professeurs-compatibles`
-Profs `DISPONIBLE`, au compte `ACTIF`, qui couvrent **la ville et le niveau** de la demande et **au moins une** de ses matières. Triés par matières couvertes (décroissant), puis par charge (croissant).
+Profs `DISPONIBLE`, au compte `ACTIF`, qui couvrent **la ville et le niveau** de la demande et **au moins une** de ses matières.
+
+Si la demande a `sexeProfSouhaite` à `HOMME` ou `FEMME`, les profs de l'autre sexe sont **exclus**. Ceux dont le sexe n'est pas renseigné restent dans la liste (`sexeCorrespond: false`), classés après ceux qui correspondent.
+
+Tri : matières couvertes (décroissant), puis sexe confirmé, puis charge (croissant).
 ```ts
 Array<Professeur & {
   user: UserPublic;
@@ -380,12 +398,13 @@ Array<Professeur & {
   specialitesCouvertes: number;
   couvreTout: boolean;                 // couvre toutes les matières demandées
   assignationsActives: number;         // charge actuelle
+  sexeCorrespond: boolean | null;      // null : pas de préférence ; true : correspond ; false : sexe du prof non renseigné
 }>
 ```
 
 ### Professeurs
 
-#### `GET /admin/professeurs?q=&disponibilite=&villeId=&specialiteId=&niveauId=&page=&limit=` — *paginée*
+#### `GET /admin/professeurs?q=&disponibilite=&sexe=&villeId=&specialiteId=&niveauId=&page=&limit=` — *paginée*
 `q` cherche dans nom, prénom, email et téléphone. Tri par nom puis prénom.
 ```ts
 Professeur & { user: UserPublic & { compteActive: 0 | 1 }; specialites; villes; niveaux }
@@ -394,7 +413,7 @@ Professeur & { user: UserPublic & { compteActive: 0 | 1 }; specialites; villes; 
 
 #### `POST /admin/professeurs`
 ```ts
-{ nom; prenom; email; telephone; bio?: string; specialiteIds: number[]; villeIds: number[]; niveauIds: number[] } // listes non vides
+{ nom; prenom; email; telephone; bio?: string; sexe?: Sexe | null; specialiteIds: number[]; villeIds: number[]; niveauIds: number[] } // listes non vides
 // 201
 {
   professeur: User;   // ATTENTION : c'est un User (role PROFESSEUR), le profil est dans professeur.professeur
@@ -408,7 +427,7 @@ Professeur & { user: UserPublic & { compteActive: 0 | 1 }; specialites; villes; 
 
 #### `PATCH /admin/professeurs/:id`
 ```ts
-{ nom?; prenom?; email?; telephone?; bio?: string | null; disponibilite?: Disponibilite;
+{ nom?; prenom?; email?; telephone?; bio?: string | null; sexe?: Sexe | null; disponibilite?: Disponibilite;
   specialiteIds?: number[]; villeIds?: number[]; niveauIds?: number[] } // une liste envoyée REMPLACE l'existante
 // 200 : User (avec professeur et référentiels)
 ```

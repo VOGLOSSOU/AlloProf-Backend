@@ -57,6 +57,17 @@ Une séance `PREVUE` avec `tentativesEchouees >= 5` s'affiche en plus avec un ba
 | Unité de tarif | `MOIS` | par mois (forfait) |
 | Bénéficiaire | `ENFANT` | Pour mon enfant |
 | Bénéficiaire | `SOI_MEME` | Pour moi-même |
+| Plage horaire | `MATIN` | Matin |
+| Plage horaire | `APRES_MIDI` | Après-midi |
+| Plage horaire | `SOIR` | Soir |
+| Sexe souhaité | `HOMME` | Un homme |
+| Sexe souhaité | `FEMME` | Une femme |
+| Sexe souhaité | `INDIFFERENT` | Peu importe |
+| Lieu des cours | `DOMICILE` | À domicile |
+| Lieu des cours | `EN_LIGNE` | En ligne |
+| Lieu des cours | `INDIFFERENT` | Peu importe |
+| Sexe du prof | `HOMME` | Homme |
+| Sexe du prof | `FEMME` | Femme |
 | Disponibilité | `DISPONIBLE` | Disponible (vert) |
 | Disponibilité | `INDISPONIBLE` | Indisponible (gris) |
 | Statut du compte | `ACTIF` | Actif |
@@ -143,9 +154,16 @@ Les référentiels viennent de `GET /referentiels`. Le formulaire peut être en 
 3. **Quoi ?** : niveau (liste triée par `ordre`), matières (choix multiple en puces, au moins une).
 4. **Détails** :
    - `description` (zone de texte, au moins 10 caractères, placeholder « Ex : mon fils est en 3e, il a des difficultés en maths, surtout en géométrie ») ;
+   - **lieu des cours** (`lieuCours`, choix segmenté : À domicile, En ligne, Peu importe ; « À domicile » présélectionné) ;
    - jours souhaités (puces Lun à Dim) ;
+   - **heures préférées** (`plagesHoraires`, puces à choix multiple : Matin, Après-midi, Soir ; optionnel) ;
+   - **nombre de séances par semaine** (`seancesParSemaine`, puces 1 à 5, plus « Autre » pour 6 ou 7 ; optionnel) ;
+   - **durée d'une séance** (`dureeSeanceMinutes`, puces 1 h, 1 h 30, 2 h, 3 h, envoyées en minutes : 60, 90, 120, 180 ; optionnel) ;
    - budget mensuel en FCFA (optionnel) ;
-   - attentes sur le prof (optionnel, ex. « une femme », « expérience du BEPC »).
+   - **sexe du professeur** (`sexeProfSouhaite`, choix segmenté : Peu importe, Un homme, Une femme ; « Peu importe » présélectionné) ;
+   - attentes sur le prof (optionnel, ex. « expérience du BEPC »). Ne plus citer « une femme » en exemple : c'est maintenant un champ dédié.
+
+   Le récapitulatif reprend ces nouveaux champs. Une préférence non renseignée s'affiche « Pas de préférence ».
 5. **Récapitulatif**, puis « Envoyer ma demande » : `POST /client/demandes`, puis redirection vers le détail avec le toast « Demande envoyée, nous vous recontactons rapidement ».
 
 ### `/client/demandes` — Liste
@@ -191,6 +209,7 @@ Barre de navigation en bas : **Aujourd'hui**, **Calendrier**, **Missions**, **Pa
 `GET /prof/assignations`. Une carte par mission, avec :
 - le client : nom, téléphone, quartier, adresse ;
 - le niveau, les matières, la description de la demande et les attentes ;
+- les préférences utiles au prof : lieu (domicile ou en ligne), heures préférées, séances par semaine, durée. Le prof ne reçoit pas le sexe souhaité ;
 - le planning hebdo ;
 - le tarif prof (`tarifProf` et unité), la date de début, le badge de statut.
 
@@ -219,7 +238,7 @@ Sidebar : **Tableau de bord**, **Demandes**, **Assignations**, **Professeurs**, 
 Deux colonnes.
 
 **Colonne gauche : la demande.**
-- Toutes les infos, y compris le budget et les attentes.
+- Toutes les infos, y compris le budget et les attentes, plus un bloc **Préférences** : lieu, jours, heures préférées, séances par semaine, durée, sexe souhaité.
 - Le client, avec téléphone et WhatsApp (l'admin le rappelle pour qualifier le besoin).
 - Les actions de statut : « Passer en recherche » (`EN_RECHERCHE`), « Refuser » (`REJETEE`, avec une confirmation).
 - La **note interne** : zone de texte enregistrée avec `PATCH /admin/demandes/:id { noteAdmin }`.
@@ -227,6 +246,7 @@ Deux colonnes.
 
 **Colonne droite : « Professeurs compatibles ».** `GET /admin/demandes/:id/professeurs-compatibles`.
 - Une carte par prof : nom, téléphone, matières couvertes (badge « Couvre tout » si `couvreTout`), nombre de missions en cours (`assignationsActives`).
+- Si le client a une préférence de sexe : badge vert « Correspond » quand `sexeCorrespond === true`, badge orange « Sexe non renseigné » quand `sexeCorrespond === false` (lien vers la fiche du prof pour le compléter).
 - Bouton « **Assigner** » qui mène vers `/admin/assignations/nouvelle?demandeId=X&professeurId=Y`.
 - Si la liste est vide : « Aucun professeur compatible », avec un bouton « Créer un professeur » qui pré-remplit ville, niveau et matières de la demande.
 - Si la demande a déjà une assignation `ACTIVE` : remplacer la colonne par la carte de l'assignation en cours (lien vers son détail).
@@ -237,7 +257,8 @@ Deux colonnes.
 - Bouton « Nouveau professeur ».
 
 ### `/admin/professeurs/nouveau`
-- Formulaire : nom, prénom, email, téléphone, bio, et choix multiples pour matières, villes et niveaux (au moins un de chaque). Accepte un pré-remplissage par paramètres d'URL.
+- Formulaire : nom, prénom, email, téléphone, **sexe** (Homme, Femme ; facultatif mais recommandé, car il sert à respecter la préférence des clients), bio, et choix multiples pour matières, villes et niveaux (au moins un de chaque). Accepte un pré-remplissage par paramètres d'URL.
+- Le sexe est aussi modifiable sur la fiche prof, et filtrable dans la liste (`?sexe=`).
 - Appelle `POST /admin/professeurs`. En cas de succès, une boîte de dialogue « **Invitation créée** » affiche :
   - l'instruction « Envoyez ce message au professeur sur WhatsApp : c'est grâce à lui qu'il activera son compte » (aucun email n'est envoyé) ;
   - le message prêt à envoyer (`invitation.message`, qui contient le lien) dans une zone de texte en lecture seule ;
@@ -255,7 +276,7 @@ Deux colonnes.
 - La fiche du client montre ses demandes, et un bouton « Suspendre » ou « Réactiver ».
 
 ### `/admin/assignations/nouvelle?demandeId=&professeurId=` — Création (écran clé)
-- En haut, un rappel de la demande (client, matières, jours souhaités, budget) et du prof choisi. Les deux sont modifiables : liste des demandes non assignées, liste des profs compatibles.
+- En haut, un rappel de la demande (client, matières, lieu, jours souhaités, heures préférées, séances par semaine, durée, budget) et du prof choisi. Les deux sont modifiables : liste des demandes non assignées, liste des profs compatibles.
 
 **Formulaire :**
 - `dateDebut` (par défaut aujourd'hui), `dateFin` (optionnelle, « sans date de fin » par défaut).
@@ -264,7 +285,7 @@ Deux colonnes.
 
 **Composant `CreneauxEditor`** : une liste de lignes, chacune avec un jour (liste Lun à Dim), une heure de début et une heure de fin (`<input type="time">`).
 - Boutons « + Ajouter un créneau » et 🗑 pour supprimer une ligne.
-- Pré-remplir avec les `joursSouhaites` de la demande s'il y en a.
+- Pré-remplir avec les `joursSouhaites` de la demande s'il y en a, avec une heure de début selon la plage préférée (Matin 09:00, Après-midi 14:00, Soir 17:00) et une durée égale à `dureeSeanceMinutes` (2 h par défaut). Si `seancesParSemaine` diffère du nombre de lignes, afficher un rappel « Le client souhaite N séances par semaine ».
 - Vérification locale : fin après début, et pas de chevauchement le même jour (c'est seulement un confort, l'API revérifie).
 - Afficher un aperçu : « 2 séances par semaine, soit environ 9 séances en novembre ».
 

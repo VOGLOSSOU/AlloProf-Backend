@@ -9,6 +9,20 @@ module.exports = (sequelize, DataTypes) => {
     description: { type: DataTypes.TEXT, allowNull: false },
     budget: { type: DataTypes.DECIMAL(12, 2), allowNull: true },
     joursSouhaites: { type: DataTypes.JSON, allowNull: true },
+    // ['MATIN', 'APRES_MIDI', 'SOIR'] ; null = pas de preference
+    plagesHoraires: { type: DataTypes.JSON, allowNull: true },
+    seancesParSemaine: { type: DataTypes.TINYINT.UNSIGNED, allowNull: true },
+    dureeSeanceMinutes: { type: DataTypes.SMALLINT.UNSIGNED, allowNull: true },
+    sexeProfSouhaite: {
+      type: DataTypes.ENUM('HOMME', 'FEMME', 'INDIFFERENT'),
+      allowNull: false,
+      defaultValue: 'INDIFFERENT',
+    },
+    lieuCours: {
+      type: DataTypes.ENUM('DOMICILE', 'EN_LIGNE', 'INDIFFERENT'),
+      allowNull: false,
+      defaultValue: 'DOMICILE',
+    },
     caracteristiquesProf: { type: DataTypes.TEXT, allowNull: true },
     statut: {
       type: DataTypes.ENUM('EN_ATTENTE', 'EN_RECHERCHE', 'ASSIGNEE', 'ANNULEE', 'REJETEE'),

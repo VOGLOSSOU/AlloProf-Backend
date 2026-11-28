@@ -42,7 +42,7 @@ function invitationPourAdmin(user, { token, expiresAt }) {
 
 async function list(req, res) {
   const {
-    q: recherche, disponibilite, villeId, specialiteId, niveauId, page, limit,
+    q: recherche, disponibilite, sexe, villeId, specialiteId, niveauId, page, limit,
   } = req.query;
 
   const filtres = [
@@ -57,7 +57,7 @@ async function list(req, res) {
   // 2) details de ces profs. En une seule requete, Sequelize place la pagination dans une
   //    sous-requete a cause des relations N-N et ne peut plus trier sur user.nom.
   const page1 = await Professeur.findAndCountAll({
-    where: { ...(disponibilite && { disponibilite }), ...(filtres.length && { [Op.and]: filtres }) },
+    where: { ...q.defined({ disponibilite, sexe }), ...(filtres.length && { [Op.and]: filtres }) },
     attributes: ['userId'],
     include: [{
       model: User,
@@ -93,12 +93,12 @@ async function get(req, res) {
 }
 
 async function create(req, res) {
-  const { specialiteIds, villeIds, niveauIds, bio, ...data } = req.body;
+  const { specialiteIds, villeIds, niveauIds, bio, sexe, ...data } = req.body;
   await assertReferentiels(req.body);
 
   const { user, invitation } = await sequelize.transaction(async (transaction) => {
     const created = await User.create({ ...data, role: 'PROFESSEUR', passwordHash: null }, { transaction });
-    const professeur = await Professeur.create({ userId: created.id, bio }, { transaction });
+    const professeur = await Professeur.create({ userId: created.id, bio, sexe }, { transaction });
     await professeur.setSpecialites(specialiteIds, { transaction });
     await professeur.setVilles(villeIds, { transaction });
     await professeur.setNiveaux(niveauIds, { transaction });
@@ -116,13 +116,13 @@ async function update(req, res) {
   if (!professeur) throw AppError.notFound('Professeur introuvable');
 
   const {
-    nom, prenom, email, telephone, bio, disponibilite, specialiteIds, villeIds, niveauIds,
+    nom, prenom, email, telephone, bio, sexe, disponibilite, specialiteIds, villeIds, niveauIds,
   } = req.body;
   await assertReferentiels(req.body);
 
   await sequelize.transaction(async (transaction) => {
     await professeur.user.update(q.defined({ nom, prenom, email, telephone }), { transaction });
-    await professeur.update(q.defined({ bio, disponibilite }), { transaction });
+    await professeur.update(q.defined({ bio, sexe, disponibilite }), { transaction });
     if (specialiteIds) await professeur.setSpecialites(specialiteIds, { transaction });
     if (villeIds) await professeur.setVilles(villeIds, { transaction });
     if (niveauIds) await professeur.setNiveaux(niveauIds, { transaction });

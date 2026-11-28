@@ -61,7 +61,9 @@ async function update(req, res) {
 }
 
 // Profs disponibles qui couvrent la ville et le niveau de la demande et au moins
-// une de ses specialites ; tries par nombre de specialites couvertes puis par charge
+// une de ses specialites. Si le client a une preference de sexe, les profs de l'autre
+// sexe sont exclus ; ceux dont le sexe n'est pas renseigne restent, classes apres.
+// Tri : specialites couvertes, puis sexe confirme, puis charge.
 async function professeursCompatibles(req, res) {
   const demande = await Demande.findByPk(req.params.id, {
     include: [{ model: Specialite, as: 'specialites', through: q.sansLiaison() }],
@@ -69,8 +71,13 @@ async function professeursCompatibles(req, res) {
   if (!demande) throw AppError.notFound('Demande introuvable');
   const specialiteIds = demande.specialites.map((s) => s.id);
 
+  const preferenceSexe = demande.sexeProfSouhaite !== 'INDIFFERENT' ? demande.sexeProfSouhaite : null;
+
   const professeurs = await Professeur.findAll({
-    where: { disponibilite: 'DISPONIBLE' },
+    where: {
+      disponibilite: 'DISPONIBLE',
+      ...(preferenceSexe && { [Op.or]: [{ sexe: preferenceSexe }, { sexe: null }] }),
+    },
     include: [
       { ...q.user(), where: { statut: 'ACTIF' } },
       { model: Ville, as: 'villes', through: q.sansLiaison(), where: { id: demande.villeId } },
@@ -93,8 +100,12 @@ async function professeursCompatibles(req, res) {
       specialitesCouvertes: prof.specialites.length,
       couvreTout: prof.specialites.length === specialiteIds.length,
       assignationsActives: chargeParProf.get(prof.userId) || 0,
+      // null : pas de preference du client ; false : sexe du prof non renseigne
+      sexeCorrespond: preferenceSexe ? prof.sexe === preferenceSexe : null,
     }))
-    .sort((a, b) => b.specialitesCouvertes - a.specialitesCouvertes || a.assignationsActives - b.assignationsActives);
+    .sort((a, b) => b.specialitesCouvertes - a.specialitesCouvertes
+      || Number(b.sexeCorrespond === true) - Number(a.sexeCorrespond === true)
+      || a.assignationsActives - b.assignationsActives);
 
   res.json(result);
 }

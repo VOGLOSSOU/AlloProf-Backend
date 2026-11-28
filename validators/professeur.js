@@ -7,6 +7,7 @@ const create = z.object({
   email,
   telephone,
   bio: z.string().trim().max(5000).optional(),
+  sexe: z.enum(['HOMME', 'FEMME']).optional().nullable(),
   specialiteIds: ids,
   villeIds: ids,
   niveauIds: ids,
@@ -18,6 +19,7 @@ const update = z.object({
   email: email.optional(),
   telephone: telephone.optional(),
   bio: z.string().trim().max(5000).optional().nullable(),
+  sexe: z.enum(['HOMME', 'FEMME']).optional().nullable(),
   disponibilite: z.enum(['DISPONIBLE', 'INDISPONIBLE']).optional(),
   specialiteIds: ids.optional(),
   villeIds: ids.optional(),
@@ -27,6 +29,7 @@ const update = z.object({
 const list = z.object({
   q: z.string().trim().max(100).optional(),
   disponibilite: z.enum(['DISPONIBLE', 'INDISPONIBLE']).optional(),
+  sexe: z.enum(['HOMME', 'FEMME']).optional(),
   villeId: id.optional(),
   specialiteId: id.optional(),
   niveauId: id.optional(),

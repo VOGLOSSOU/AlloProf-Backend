@@ -3,6 +3,7 @@ const { daysOfMonth, addMonths, monthBounds, timeToMinutes } = require('../utils
 const { overlaps, assertNoInternalOverlap } = require('../services/planningService');
 const { montantDu, buildRecap } = require('../services/paiementService');
 const assignationSchemas = require('../validators/assignation');
+const demandeSchemas = require('../validators/demande');
 
 afterAll(() => models.sequelize.close());
 
@@ -74,5 +75,26 @@ describe('paiements', () => {
     expect(recap.prof).toEqual({ du: 7000, paye: 7000, enAttente: 0, reste: 0 });
     expect(recap.marge).toBe(3000);
     expect(recap.moisComplet).toBe(true);
+  });
+});
+
+describe('demande : preferences', () => {
+  const base = { villeId: 1, niveauId: 1, specialiteIds: [1], typeBeneficiaire: 'ENFANT', description: 'Cours de maths en 3e' };
+
+  it('applique les valeurs par defaut', () => {
+    const parsed = demandeSchemas.create.parse(base);
+    expect(parsed).toMatchObject({ sexeProfSouhaite: 'INDIFFERENT', lieuCours: 'DOMICILE' });
+    expect(parsed.plagesHoraires).toBeUndefined();
+  });
+
+  it('dedoublonne les plages et convertit les nombres', () => {
+    const parsed = demandeSchemas.create.parse({ ...base, plagesHoraires: ['SOIR', 'SOIR', 'MATIN'], seancesParSemaine: '2', dureeSeanceMinutes: '90' });
+    expect(parsed).toMatchObject({ plagesHoraires: ['SOIR', 'MATIN'], seancesParSemaine: 2, dureeSeanceMinutes: 90 });
+  });
+
+  it('refuse les valeurs hors limites', () => {
+    for (const invalide of [{ seancesParSemaine: 0 }, { seancesParSemaine: 8 }, { dureeSeanceMinutes: 20 }, { dureeSeanceMinutes: 500 }, { plagesHoraires: ['NUIT'] }, { lieuCours: 'PLAGE' }]) {
+      expect(demandeSchemas.create.safeParse({ ...base, ...invalide }).success).toBe(false);
+    }
   });
 });

@@ -2,6 +2,8 @@ module.exports = (sequelize, DataTypes) => {
   const Professeur = sequelize.define('Professeur', {
     userId: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true },
     bio: { type: DataTypes.TEXT, allowNull: true },
+    // Facultatif : sert a respecter la preference du client (demandes.sexe_prof_souhaite)
+    sexe: { type: DataTypes.ENUM('HOMME', 'FEMME'), allowNull: true },
     // Le prof accepte-t-il de NOUVELLES assignations (distinct de users.statut)
     disponibilite: {
       type: DataTypes.ENUM('DISPONIBLE', 'INDISPONIBLE'),
