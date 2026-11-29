@@ -30,6 +30,14 @@ function findDemande(id, clientId) {
 }
 
 async function createDemande(req, res) {
+  if (!req.user.emailVerifieLe) {
+    throw new AppError(
+      403,
+      'Confirmez votre adresse email avant d\'envoyer une demande',
+      undefined,
+      'EMAIL_NON_VERIFIE',
+    );
+  }
   const { specialiteIds, ...data } = req.body;
   await assertActiveIds(Ville, data.villeId, 'villeId');
   await assertActiveIds(Niveau, data.niveauId, 'niveauId');
@@ -41,7 +49,7 @@ async function createDemande(req, res) {
     await notifyAdmins({
       type: 'NOUVELLE_DEMANDE',
       titre: 'Nouvelle demande de professeur',
-      message: `${req.user.prenom} ${req.user.nom} a soumis une demande`,
+      message: `${req.user.prenom} ${req.user.nom} a envoyé une demande (#${created.id}).`,
       data: { demandeId: created.id },
     }, { transaction });
     return created;
@@ -80,8 +88,8 @@ async function annulerDemande(req, res) {
     await demande.update({ statut: 'ANNULEE' }, { transaction });
     await notifyAdmins({
       type: 'DEMANDE_ANNULEE',
-      titre: 'Demande annulee par le client',
-      message: `La demande #${demande.id} a ete annulee par le client`,
+      titre: 'Demande annulée par le client',
+      message: `La demande #${demande.id} a été annulée par le client.`,
       data: { demandeId: demande.id },
     }, { transaction });
   });

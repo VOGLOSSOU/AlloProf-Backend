@@ -3,7 +3,7 @@ const { User, Client, Professeur, Ville, Niveau, Specialite, Demande, CreneauHeb
 // Fragments d'include reutilises par les controllers.
 // Ce sont des fonctions : Sequelize modifie les objets d'include qu'on lui passe.
 
-const USER_PUBLIC = ['id', 'nom', 'prenom', 'email', 'telephone', 'statut'];
+const USER_PUBLIC = ['id', 'nom', 'prenom', 'email', 'emailVerifieLe', 'telephone', 'statut'];
 
 const sansLiaison = () => ({ attributes: [] });
 

@@ -62,6 +62,7 @@ type TypeNotification =
 ```ts
 interface UserPublic {            // utilisateur imbriqué dans un autre objet
   id: number; nom: string; prenom: string; email: string; telephone: string; statut: StatutCompte;
+  emailVerifieLe: string | null;   // null = email pas encore confirmé (concerne les clients)
 }
 
 interface User extends UserPublic { // utilisateur connecté (/auth/*)
@@ -167,8 +168,10 @@ interface Recap {
 Toute erreur renvoie :
 
 ```ts
-{ message: string; details?: { champ: string; message: string }[] | string }
+{ message: string; details?: { champ: string; message: string }[] | string; code?: string }
 ```
+
+`code` est un identifiant stable à tester dans le code (le `message` peut changer). Valeur actuelle : `EMAIL_NON_VERIFIE` (voir `POST /client/demandes`).
 
 | Statut | Cas | Exemple de `message` |
 |---|---|---|
@@ -204,8 +207,9 @@ Crée un **client** et le connecte.
 // entrée
 { nom: string; prenom: string; email: string; telephone: string; password: string; adresse?: string }
 // sortie 201
-{ token: string; user: User }
+{ token: string; user: User } // user.emailVerifieLe vaut null
 ```
+- Un **code de vérification à 6 chiffres** part aussitôt par email (valable 15 minutes). Après l'inscription, envoyer le client sur l'écran de saisie du code (voir `/verifier-email` dans `03`).
 - `email` : converti en minuscules.
 - `telephone` : espaces, points et tirets retirés, puis 8 à 15 chiffres avec `+` optionnel (ex. `+229 01 97 00 00 00` devient `+2290197000000`).
 - `password` : 8 à 72 caractères.
@@ -223,6 +227,24 @@ Crée un **client** et le connecte.
 ### `GET /auth/me`
 `User` (avec son `client` ou son `professeur` et ses référentiels).
 
+### `POST /auth/email/verifier` — connecté
+Confirme l'email du client avec le code reçu.
+```ts
+{ code: string } // exactement 6 chiffres
+// 200 : User à jour (emailVerifieLe rempli). Si l'email est déjà confirmé : 200 sans effet.
+```
+| Statut | `message` | Quoi faire |
+|---|---|---|
+| 400 | `Code incorrect, encore N essai(s)` | Afficher N |
+| 400 | `Code incorrect : demandez un nouveau code` | 5e erreur : le code n'est plus utilisable, proposer « Renvoyer un code » |
+| 400 | `Trop d'essais : demandez un nouveau code` / `Code expire : demandez un nouveau code` | Proposer « Renvoyer un code » |
+
+### `POST /auth/email/renvoyer` — connecté
+Envoie un nouveau code (l'ancien ne marche plus). 200 `{ message, emailEnvoye: boolean }`.
+- 429 `Patientez N seconde(s) avant de demander un nouveau code` : un code par minute au maximum. Désactiver le bouton pendant ce délai.
+- 409 si l'email est déjà confirmé.
+- 502 si l'email n'a pas pu partir : afficher le message, le client réessaie plus tard.
+
 ### `POST /auth/password/change`
 ```ts
 { currentPassword: string; newPassword: string }
@@ -230,11 +252,10 @@ Crée un **client** et le connecte.
 ```
 **Remplacer le token stocké** : l'ancien token est invalidé. Erreur 400 `Mot de passe actuel incorrect`.
 
-### `POST /auth/password/forgot` — public, limité — **EN ATTENTE, ne pas utiliser**
-Cette fonctionnalité dépend de l'envoi d'emails, désactivé pour l'instant : la route existe, mais aucun email ne part. Documentée pour plus tard.
+### `POST /auth/password/forgot` — public, limité
 `{ email }` donne toujours 200 `{ message }`, que le compte existe ou non. Un lien `FRONT_URL/reset-password?token=...` part par email.
 
-### `POST /auth/password/reset` — public, limité — **EN ATTENTE, ne pas utiliser**
+### `POST /auth/password/reset` — public, limité
 `{ token, password }` donne 200 `{ message }`. 400 `Lien invalide ou expire` (lien valable 1 h, à usage unique). Rediriger ensuite vers `/connexion`.
 
 ### `POST /auth/invitation/accept` — public, limité
@@ -258,6 +279,7 @@ Activation d'un compte prof depuis `FRONT_URL/invitation?token=...`.
 ## 6. Client — rôle `CLIENT`
 
 ### `POST /client/demandes`
+**403 avec `code: 'EMAIL_NON_VERIFIE'`** si le client n'a pas encore confirmé son email (`user.emailVerifieLe === null`). Le front doit l'empêcher en amont, et sur cette erreur renvoyer vers `/verifier-email`.
 ```ts
 {
   villeId: number; niveauId: number; specialiteIds: number[];  // au moins 1, ids actifs de /referentiels
@@ -417,10 +439,14 @@ Professeur & { user: UserPublic & { compteActive: 0 | 1 }; specialites; villes; 
 // 201
 {
   professeur: User;   // ATTENTION : c'est un User (role PROFESSEUR), le profil est dans professeur.professeur
-  invitation: { lien: string; expireLe: string; message: string }; // message = texte prêt à coller dans WhatsApp, lien compris
+  invitation: {
+    lien: string; expireLe: string;
+    message: string;        // texte prêt à coller dans WhatsApp, lien compris
+    emailEnvoye: boolean;   // l'invitation est aussi partie par email au prof
+  };
 }
 ```
-**Aucun email n'est envoyé** : c'est l'admin qui transmet le lien au prof. Afficher le lien et le message avec les boutons « Copier le message », « Copier le lien » et « Envoyer sur WhatsApp » (`https://wa.me/<numéro international sans +>?text=${encodeURIComponent(message)}`).
+L'invitation part **par email**, et l'admin peut aussi la transmettre **par WhatsApp** : afficher le lien et le message avec les boutons « Copier le message », « Copier le lien » et « Envoyer sur WhatsApp » (`https://wa.me/<numéro international sans +>?text=${encodeURIComponent(message)}`).
 
 #### `GET /admin/professeurs/:id`
 `Professeur` + `user` (avec `compteActive`) + référentiels + `assignations[]`, chacune avec sa `demande` complète (client et user) et ses `creneaux`, plus récentes d'abord.
@@ -433,7 +459,7 @@ Professeur & { user: UserPublic & { compteActive: 0 | 1 }; specialites; villes; 
 ```
 
 #### `POST /admin/professeurs/:id/invitation`
-200 `{ invitation: { lien, expireLe, message } }`. Génère un **nouveau** lien : l'ancien devient invalide. Sert si le prof a perdu le lien ou s'il a expiré (7 jours). 409 si le compte est déjà activé.
+200 `{ invitation: { lien, expireLe, message, emailEnvoye } }`. Génère un **nouveau** lien : l'ancien devient invalide. Sert si le prof a perdu le lien ou s'il a expiré (7 jours). 409 si le compte est déjà activé.
 
 ### Clients et comptes
 

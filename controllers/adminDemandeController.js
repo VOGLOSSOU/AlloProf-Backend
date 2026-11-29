@@ -8,8 +8,8 @@ const AppError = require('../utils/AppError');
 
 const LIBELLES_STATUT = {
   EN_ATTENTE: 'en attente',
-  EN_RECHERCHE: 'en cours de recherche',
-  REJETEE: 'rejetee',
+  EN_RECHERCHE: 'en cours de recherche : nous cherchons votre professeur',
+  REJETEE: 'refusée',
 };
 
 async function list(req, res) {
@@ -51,7 +51,7 @@ async function update(req, res) {
     if (changementStatut) {
       await notify(demande.clientId, {
         type: 'DEMANDE_STATUT',
-        titre: 'Votre demande a ete mise a jour',
+        titre: 'Votre demande a été mise à jour',
         message: `Votre demande #${demande.id} est maintenant ${LIBELLES_STATUT[demande.statut]}`,
         data: { demandeId: demande.id, statut: demande.statut },
       }, { transaction });

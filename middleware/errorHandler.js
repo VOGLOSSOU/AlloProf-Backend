@@ -14,7 +14,7 @@ function notFound(req, res) {
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
   if (err instanceof AppError) {
-    return res.status(err.status).json({ message: err.message, details: err.details });
+    return res.status(err.status).json({ message: err.message, details: err.details, code: err.code });
   }
 
   if (err instanceof ZodError) {

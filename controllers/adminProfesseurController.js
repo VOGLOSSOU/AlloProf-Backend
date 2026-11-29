@@ -28,15 +28,22 @@ async function assertReferentiels({ specialiteIds, villeIds, niveauIds }) {
   if (niveauIds) await assertActiveIds(Niveau, niveauIds, 'niveauIds');
 }
 
-// Pas d'email pour l'instant : l'admin copie le lien (ou le message pret a coller)
-// et l'envoie lui-meme au prof par WhatsApp
-function invitationPourAdmin(user, { token, expiresAt }) {
+// L'invitation part par email, et l'admin recoit aussi le lien (et un message pret
+// a coller) pour l'envoyer par WhatsApp. Un echec d'email ne bloque pas la creation.
+async function invitationPourAdmin(user, { token, expiresAt }) {
   const lien = emailService.invitationLink(token);
+  let emailEnvoye = false;
+  try {
+    emailEnvoye = await emailService.sendInvitation(user, lien);
+  } catch (err) {
+    console.error(`[email] invitation du prof #${user.id} :`, err.message);
+  }
   return {
     lien,
     expireLe: expiresAt,
     message: `Bonjour ${user.prenom}, votre compte professeur Trouve Un Prof a été créé. `
       + `Activez-le en choisissant votre mot de passe avec ce lien (valable 7 jours) : ${lien}`,
+    emailEnvoye,
   };
 }
 
@@ -107,7 +114,7 @@ async function create(req, res) {
 
   res.status(201).json({
     professeur: await findUserWithProfile(user.id),
-    invitation: invitationPourAdmin(user, invitation),
+    invitation: await invitationPourAdmin(user, invitation),
   });
 }
 
@@ -137,7 +144,7 @@ async function resendInvitation(req, res) {
   if (user.passwordHash) throw AppError.conflict('Ce professeur a deja active son compte');
 
   const invitation = await issueUserToken(user.id, 'INVITATION');
-  res.json({ invitation: invitationPourAdmin(user, invitation) });
+  res.json({ invitation: await invitationPourAdmin(user, invitation) });
 }
 
 module.exports = { list, get, create, update, resendInvitation };

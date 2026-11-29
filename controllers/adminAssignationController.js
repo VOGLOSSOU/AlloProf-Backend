@@ -6,7 +6,7 @@ const planning = require('../services/planningService');
 const { recapMensuel } = require('../services/paiementService');
 const { notify } = require('../services/notificationService');
 const q = require('../utils/query');
-const { today } = require('../utils/dates');
+const { today, formatDateFr } = require('../utils/dates');
 const AppError = require('../utils/AppError');
 
 const MOTIF_SUSPENSION = 'Assignation suspendue';
@@ -65,11 +65,20 @@ async function create(req, res) {
     await planning.generateUpcoming(assignation, { transaction });
     await demande.update({ statut: 'ASSIGNEE', traiteePar: req.user.id }, { transaction });
 
-    assignation.demande = demande;
-    await notifierParties(assignation, {
+    // Un message adapte a chacun : le client a trouve son prof, le prof a une nouvelle mission
+    const lien = { assignationId: assignation.id, demandeId: demande.id };
+    const debut = formatDateFr(assignation.dateDebut);
+    await notify(demande.clientId, {
       type: 'NOUVELLE_ASSIGNATION',
-      titre: 'Nouvelle assignation',
-      message: `Un professeur a ete assigne a la demande #${demande.id}, debut le ${assignation.dateDebut}`,
+      titre: 'Nous avons trouvé votre professeur',
+      message: `Un professeur a été assigné à votre demande #${demande.id}. Début des cours le ${debut}.`,
+      data: lien,
+    }, { transaction });
+    await notify(assignation.professeurId, {
+      type: 'NOUVELLE_ASSIGNATION',
+      titre: 'Nouvelle mission',
+      message: `Une nouvelle mission vous a été confiée. Début des cours le ${debut}.`,
+      data: lien,
     }, { transaction });
     return assignation.id;
   });
@@ -179,11 +188,11 @@ async function changeStatut(req, res) {
       }
     }
 
-    const libelles = { ACTIVE: 'reactivee', SUSPENDUE: 'suspendue', TERMINEE: 'terminee' };
+    const titres = { ACTIVE: 'Les cours reprennent', SUSPENDUE: 'Les cours sont suspendus', TERMINEE: 'Les cours sont terminés' };
     await notifierParties(assignation, {
       type: 'ASSIGNATION_STATUT',
-      titre: `Assignation ${libelles[statut]}`,
-      message: `L'assignation #${assignation.id} a ete ${libelles[statut]}`,
+      titre: titres[statut],
+      message: `Cela concerne les cours de la demande #${assignation.demandeId}.`,
     }, { transaction });
   });
 
@@ -209,8 +218,8 @@ async function replaceCreneaux(req, res) {
     await planning.replaceCreneaux(assignation, creneaux, { transaction });
     await notifierParties(assignation, {
       type: 'PLANNING_MODIFIE',
-      titre: 'Planning modifie',
-      message: `Le planning de l'assignation #${assignation.id} a ete modifie`,
+      titre: 'Planning modifié',
+      message: `Le planning des cours de la demande #${assignation.demandeId} a été modifié.`,
     }, { transaction });
   });
 

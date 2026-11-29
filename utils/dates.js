@@ -43,4 +43,20 @@ function timeToMinutes(time) {
   return h * 60 + m;
 }
 
-module.exports = { toDateStr, today, monthOf, addMonths, monthBounds, daysOfMonth, timeToMinutes };
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+// Textes lus par les utilisateurs (notifications, emails)
+// '2026-11-03' -> '3 novembre 2026'
+function formatDateFr(dateStr) {
+  const [annee, mois, jour] = dateStr.split('-').map(Number);
+  return `${jour} ${MOIS[mois - 1]} ${annee}`;
+}
+
+// { annee: 2026, mois: 11 } -> 'novembre 2026'
+function formatMoisFr({ annee, mois }) {
+  return `${MOIS[mois - 1]} ${annee}`;
+}
+
+module.exports = {
+  toDateStr, today, monthOf, addMonths, monthBounds, daysOfMonth, timeToMinutes, formatDateFr, formatMoisFr,
+};

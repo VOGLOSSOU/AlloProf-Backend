@@ -9,6 +9,8 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false,
       unique: { name: 'uq_users_email', msg: 'Cet email est deja utilise' },
     },
+    // null = email pas encore verifie (code envoye a l'inscription)
+    emailVerifieLe: { type: DataTypes.DATE, allowNull: true },
     telephone: {
       type: DataTypes.STRING(30),
       allowNull: false,

@@ -121,17 +121,34 @@ Cliquer sur une notification la marque comme lue (`POST /notifications/:id/lire`
 
 ### `/inscription`
 - Champs : nom, prénom, email, téléphone, mot de passe, adresse (optionnelle).
-- Appelle `POST /auth/register`, stocke la session puis redirige vers `/client/demandes/nouvelle` : le but de l'inscription est de faire une demande.
+- Appelle `POST /auth/register`, stocke la session puis redirige vers **`/verifier-email`** (un code vient de partir par email). Une fois l'email confirmé, direction `/client/demandes/nouvelle` : le but de l'inscription est de faire une demande.
 - Pas d'inscription prof (voir le brief).
 
 ### `/connexion`
 - Champ unique « Email ou téléphone » et mot de passe. Appelle `POST /auth/login`, puis redirige selon le rôle (ou vers `?next=`).
-- Rien sur le mot de passe oublié pour l'instant (fonctionnalité en attente) : ni lien, ni texte.
+- Lien « Mot de passe oublié ? » sous le champ mot de passe, vers `/mot-de-passe-oublie`.
 - En bas de page : « Pas encore de compte ? Créer un compte » (lien vers `/inscription`).
 - Sur un 401, afficher « Email/téléphone ou mot de passe incorrect ».
 
-### Mot de passe oublié — EN ATTENTE, ne pas construire
-Dépend de l'envoi d'emails, désactivé pour l'instant. Pour plus tard : pages `/mot-de-passe-oublie` (`POST /auth/password/forgot`) et `/reset-password?token=` (`POST /auth/password/reset`).
+### `/verifier-email` — Confirmation de l'email (client connecté)
+- Texte : « Nous avons envoyé un code à 6 chiffres à **{email}**. Saisissez-le pour confirmer votre adresse. » Ajouter : « Pensez à regarder dans vos spams. »
+- 6 cases de saisie (OTP input de shadcn, clavier numérique `inputMode="numeric"`, `autoComplete="one-time-code"`). Envoi automatique quand les 6 chiffres sont saisis : `POST /auth/email/verifier`.
+  - Succès : mettre à jour l'utilisateur de la session avec la réponse, toast « Adresse email confirmée », puis direction `/client/demandes/nouvelle` (ou `?next=`).
+  - Erreur : afficher le message de l'API sous les cases et les vider.
+- Bouton « Renvoyer un code » : `POST /auth/email/renvoyer`. Après un envoi (ou sur un 429), le désactiver avec un compte à rebours (« Renvoyer dans 45 s »).
+- Lien « Ce n'est pas la bonne adresse ? » : déconnecter et renvoyer vers `/inscription`. Il n'y a pas encore de route pour changer d'email.
+- Si `user.emailVerifieLe` est déjà rempli : rediriger vers `/client`.
+
+**Rappels dans l'espace client** tant que `user.emailVerifieLe === null` :
+- un bandeau en haut de chaque page : « Confirmez votre adresse email pour pouvoir envoyer une demande », avec un bouton vers `/verifier-email` ;
+- le bouton « Nouvelle demande » mène à `/verifier-email` au lieu du formulaire ;
+- si l'API répond `403` avec `code: 'EMAIL_NON_VERIFIE'`, rediriger vers `/verifier-email`.
+
+Les profs et l'admin ne sont pas concernés : ne rien leur afficher.
+
+### `/mot-de-passe-oublie` et `/reset-password?token=`
+- Mot de passe oublié : champ email, puis `POST /auth/password/forgot`. Afficher toujours le même message de confirmation (« Si un compte existe avec cette adresse, un email vient de partir »), que le compte existe ou non.
+- Reset : nouveau mot de passe et confirmation, puis `POST /auth/password/reset`, puis redirection vers `/connexion` avec un toast. Sur un 400, afficher « Ce lien est invalide ou a expiré » et un lien vers `/mot-de-passe-oublie`.
 
 ### `/invitation?token=` — Activation du compte prof
 - Message « Bienvenue sur Trouve Un Prof, choisissez votre mot de passe », champs mot de passe et confirmation.
@@ -269,7 +286,8 @@ Deux colonnes.
 - Formulaire : nom, prénom, email, téléphone, **sexe** (Homme, Femme ; facultatif mais recommandé, car il sert à respecter la préférence des clients), bio, et choix multiples pour matières, villes et niveaux (au moins un de chaque). Accepte un pré-remplissage par paramètres d'URL.
 - Le sexe est aussi modifiable sur la fiche prof, et filtrable dans la liste (`?sexe=`).
 - Appelle `POST /admin/professeurs`. En cas de succès, une boîte de dialogue « **Invitation créée** » affiche :
-  - l'instruction « Envoyez ce message au professeur sur WhatsApp : c'est grâce à lui qu'il activera son compte » (aucun email n'est envoyé) ;
+  - « Une invitation a été envoyée par email à {email} » si `invitation.emailEnvoye`, sinon « L'email n'a pas pu partir : envoyez ce message au professeur sur WhatsApp » ;
+  - dans les deux cas, la possibilité d'envoyer aussi le message par WhatsApp, plus sûr d'être lu rapidement ;
   - le message prêt à envoyer (`invitation.message`, qui contient le lien) dans une zone de texte en lecture seule ;
   - les boutons « **Copier le message** », « Copier le lien » (`invitation.lien`) et « **Envoyer sur WhatsApp** » (ouvre `https://wa.me/<numéro>?text=<message encodé>` avec le téléphone du prof) ;
   - la date d'expiration (« Lien valable jusqu'au … »).

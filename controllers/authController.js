@@ -1,6 +1,13 @@
 const { sequelize, User, Client, Professeur } = require('../models');
 const { hashPassword, verifyPassword } = require('../utils/password');
-const { signAccessToken, issueUserToken, consumeUserToken } = require('../services/tokenService');
+const {
+  signAccessToken,
+  issueUserToken,
+  consumeUserToken,
+  attenteRenvoiCodeEmail,
+  issueEmailCode,
+  checkEmailCode,
+} = require('../services/tokenService');
 const emailService = require('../services/emailService');
 const { telephone: telephoneSchema } = require('../validators/common');
 const q = require('../utils/query');
@@ -21,6 +28,12 @@ async function sessionResponse(userId) {
   return { token: signAccessToken(user), user };
 }
 
+// Genere un code de verification et l'envoie par email. Retourne true si l'email est parti.
+async function envoyerCodeVerification(user) {
+  const code = await issueEmailCode(user.id);
+  return emailService.sendVerificationCode(user, code);
+}
+
 async function register(req, res) {
   const { password, adresse, ...data } = req.body;
   const passwordHash = await hashPassword(password);
@@ -31,7 +44,47 @@ async function register(req, res) {
     return created;
   });
 
+  // Le compte est cree et connecte meme si l'email echoue : le client pourra
+  // redemander un code depuis l'ecran de verification.
+  envoyerCodeVerification(user).catch((err) => console.error('[email] code de verification :', err.message));
+
   res.status(201).json(await sessionResponse(user.id));
+}
+
+async function verifierEmail(req, res) {
+  if (req.user.emailVerifieLe) return res.json(await findUserWithProfile(req.user.id));
+
+  const result = await sequelize.transaction(async (transaction) => {
+    const verification = await checkEmailCode(req.user.id, req.body.code, { transaction });
+    if (verification.ok) await req.user.update({ emailVerifieLe: new Date() }, { transaction });
+    return verification;
+  });
+
+  // L'echec est enregistre (transaction validee) avant de repondre en erreur
+  if (!result.ok) {
+    throw AppError.badRequest(
+      result.restantes > 0
+        ? `Code incorrect, encore ${result.restantes} essai(s)`
+        : "Code incorrect : demandez un nouveau code",
+    );
+  }
+  res.json(await findUserWithProfile(req.user.id));
+}
+
+async function renvoyerCodeEmail(req, res) {
+  if (req.user.emailVerifieLe) throw AppError.conflict('Votre adresse email est deja verifiee');
+
+  const attente = await attenteRenvoiCodeEmail(req.user.id);
+  if (attente > 0) throw AppError.tooMany(`Patientez ${attente} seconde(s) avant de demander un nouveau code`);
+
+  let envoye;
+  try {
+    envoye = await envoyerCodeVerification(req.user);
+  } catch (err) {
+    console.error('[email] code de verification :', err.message);
+    throw new AppError(502, "L'email n'a pas pu etre envoye, reessayez dans quelques minutes");
+  }
+  res.json({ message: `Un nouveau code a ete envoye a ${req.user.email}`, emailEnvoye: envoye });
 }
 
 async function login(req, res) {
@@ -110,6 +163,8 @@ async function acceptInvitation(req, res) {
 module.exports = {
   findUserWithProfile,
   register,
+  verifierEmail,
+  renvoyerCodeEmail,
   login,
   me,
   changePassword,

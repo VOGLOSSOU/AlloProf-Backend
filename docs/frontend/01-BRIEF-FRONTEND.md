@@ -47,7 +47,12 @@ L'API est un backend séparé (Express) : Next.js sert ici d'application cliente
 - Le backend tourne avec `npm run dev` dans `../AlloProf-Backend` (port 4000). Il est déjà branché sur une base MariaDB de dev hébergée chez Hostinger.
 - **CORS** : le backend autorise les origines listées dans `CORS_ORIGINS` (son `.env`), par défaut `http://localhost:3000` et `http://localhost:5173`. Si le front tourne sur un autre port, il faut l'ajouter là-bas.
 - **Lien d'invitation des profs** : le backend le construit avec `FRONT_URL` (par défaut `http://localhost:3000`) sous la forme `/invitation?token=...`. Le front **doit** avoir cette route exacte.
-- **Pas d'email pour l'instant.** L'invitation n'est pas envoyée par email : l'API renvoie le lien à l'admin, qui le **copie et l'envoie au prof par WhatsApp**. Le « mot de passe oublié » (qui, lui, passe par email) est **mis de côté** : ne pas construire ses pages pour l'instant (voir `03-ECRANS-ET-PARCOURS.md`).
+- **Emails** : le backend envoie des emails depuis une boîte Hostinger.
+  - **Code de vérification** à l'inscription : le client doit confirmer son email (code à 6 chiffres) avant de pouvoir envoyer une demande.
+  - **Invitation des profs** : par email **et** par le lien que l'admin copie pour WhatsApp.
+  - **Mot de passe oublié** : réactivé. Le lien reçu par email ouvre `FRONT_URL/reset-password?token=...`, route que le front **doit** avoir.
+  - **Notifications** : chaque notification importante part aussi par email, avec un bouton qui ouvre la page du front correspondante (mêmes liens que la cloche, section 1 de `03`). Rien à faire côté front.
+  - Le front n'envoie jamais d'email lui-même.
 
 ### Client HTTP
 
@@ -82,6 +87,9 @@ app/
     credits/page.tsx              crédits des photos
     connexion/page.tsx
     inscription/page.tsx
+    verifier-email/page.tsx       saisie du code reçu par email (client connecté)
+    mot-de-passe-oublie/page.tsx
+    reset-password/page.tsx       ?token=
     invitation/page.tsx           ?token=  (activation prof)
   client/                         layout mobile + RequireRole CLIENT
     page.tsx                      tableau de bord (code du jour en premier)

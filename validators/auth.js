@@ -27,4 +27,10 @@ const resetPassword = z.object({ token, password });
 
 const acceptInvitation = z.object({ token, password });
 
-module.exports = { register, login, changePassword, forgotPassword, resetPassword, acceptInvitation };
+const verifierEmail = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, 'Le code contient 6 chiffres'),
+});
+
+module.exports = {
+  register, login, changePassword, forgotPassword, resetPassword, acceptInvitation, verifierEmail,
+};

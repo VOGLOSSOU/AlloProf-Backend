@@ -3,7 +3,7 @@ const { Op } = require('sequelize');
 const { sequelize, Seance, Assignation, Demande, CreneauHebdo } = require('../models');
 const { notify, notifyAdmins } = require('./notificationService');
 const { generateUpcoming } = require('./planningService');
-const { today } = require('../utils/dates');
+const { today, formatDateFr } = require('../utils/dates');
 const AppError = require('../utils/AppError');
 
 const MAX_TENTATIVES = 5;
@@ -54,8 +54,8 @@ async function validerPresence(seanceId, professeurId, code) {
       if (restantes === 0) {
         await notifyAdmins({
           type: 'SEANCE_BLOQUEE',
-          titre: 'Validation de seance bloquee',
-          message: `Trop de codes errones pour la seance #${seance.id} du ${seance.dateSeance}`,
+          titre: 'Validation de séance bloquée',
+          message: `Trop de codes erronés pour la séance #${seance.id} du ${formatDateFr(seance.dateSeance)}. Débloquez-la depuis l'assignation si besoin.`,
           data: { seanceId: seance.id, assignationId: assignation.id },
         }, { transaction });
       }
@@ -65,8 +65,8 @@ async function validerPresence(seanceId, professeurId, code) {
     await seance.update({ statut: 'EFFECTUEE', dateValidation: new Date() }, { transaction });
     await notify(assignation.demande.clientId, {
       type: 'SEANCE_VALIDEE',
-      titre: 'Seance validee',
-      message: `La seance du ${seance.dateSeance} a ete validee par le professeur`,
+      titre: 'Séance validée',
+      message: `La séance du ${formatDateFr(seance.dateSeance)} a été validée par le professeur.`,
       data: { seanceId: seance.id, assignationId: assignation.id },
     }, { transaction });
     return { ok: true, seance };

@@ -3,7 +3,9 @@ const { notify } = require('../services/notificationService');
 const q = require('../utils/query');
 const AppError = require('../utils/AppError');
 
-const LIBELLE_MOIS = (p) => `${String(p.mois).padStart(2, '0')}/${p.annee}`;
+const { formatMoisFr } = require('../utils/dates');
+
+const formatMontant = (montant) => `${Number(montant).toLocaleString('fr-FR')} FCFA`;
 
 // Un paiement PAYE a toujours une date (contrainte chk_paiements_paye)
 function avecDatePaiement(values, existing) {
@@ -25,8 +27,8 @@ async function notifierSiPaye(paiement, avant, { transaction }) {
   const versProf = paiement.sens === 'ADMIN_VERS_PROF';
   await notify(versProf ? assignation.professeurId : assignation.demande.clientId, {
     type: versProf ? 'PAIEMENT_RECU' : 'PAIEMENT_ENREGISTRE',
-    titre: versProf ? 'Paiement recu' : 'Paiement enregistre',
-    message: `${paiement.montant} FCFA pour ${LIBELLE_MOIS(paiement)}`,
+    titre: versProf ? 'Paiement reçu' : 'Paiement enregistré',
+    message: `${formatMontant(paiement.montant)} pour ${formatMoisFr(paiement)}`,
     data: { paiementId: paiement.id, assignationId: paiement.assignationId },
   }, { transaction });
 }
