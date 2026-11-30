@@ -121,7 +121,7 @@ Cliquer sur une notification la marque comme lue (`POST /notifications/:id/lire`
 
 ### `/inscription`
 - Champs : nom, prénom, email, téléphone, mot de passe, adresse (optionnelle).
-- Appelle `POST /auth/register`, stocke la session puis redirige vers **`/verifier-email`** (un code vient de partir par email). Une fois l'email confirmé, direction `/client/demandes/nouvelle` : le but de l'inscription est de faire une demande.
+- Appelle `POST /auth/register`, stocke la session puis redirige vers **`/client/verifier-email?next=/client/demandes/nouvelle`** (un code vient de partir par email). Une fois l'email confirmé, direction `/client/demandes/nouvelle` : le but de l'inscription est de faire une demande.
 - Pas d'inscription prof (voir le brief).
 
 ### `/connexion`
@@ -130,19 +130,20 @@ Cliquer sur une notification la marque comme lue (`POST /notifications/:id/lire`
 - En bas de page : « Pas encore de compte ? Créer un compte » (lien vers `/inscription`).
 - Sur un 401, afficher « Email/téléphone ou mot de passe incorrect ».
 
-### `/verifier-email` — Confirmation de l'email (client connecté)
+### `/client/verifier-email` — Confirmation de l'email (client connecté)
+Dans l'espace client (protégée comme les autres pages client). Accepte `?next=` : la page où revenir une fois l'email confirmé.
 - Texte : « Nous avons envoyé un code à 6 chiffres à **{email}**. Saisissez-le pour confirmer votre adresse. » Ajouter : « Pensez à regarder dans vos spams. »
 - 6 cases de saisie (OTP input de shadcn, clavier numérique `inputMode="numeric"`, `autoComplete="one-time-code"`). Envoi automatique quand les 6 chiffres sont saisis : `POST /auth/email/verifier`.
   - Succès : mettre à jour l'utilisateur de la session avec la réponse, toast « Adresse email confirmée », puis direction `/client/demandes/nouvelle` (ou `?next=`).
   - Erreur : afficher le message de l'API sous les cases et les vider.
 - Bouton « Renvoyer un code » : `POST /auth/email/renvoyer`. Après un envoi (ou sur un 429), le désactiver avec un compte à rebours (« Renvoyer dans 45 s »).
-- Lien « Ce n'est pas la bonne adresse ? » : déconnecter et renvoyer vers `/inscription`. Il n'y a pas encore de route pour changer d'email.
+- Lien « Ce n'est pas la bonne adresse ? Recommencer l'inscription » : déconnecter et renvoyer vers `/inscription`. Il n'y a pas encore de route pour changer d'email.
 - Si `user.emailVerifieLe` est déjà rempli : rediriger vers `/client`.
 
 **Rappels dans l'espace client** tant que `user.emailVerifieLe === null` :
-- un bandeau en haut de chaque page : « Confirmez votre adresse email pour pouvoir envoyer une demande », avec un bouton vers `/verifier-email` ;
-- le bouton « Nouvelle demande » mène à `/verifier-email` au lieu du formulaire ;
-- si l'API répond `403` avec `code: 'EMAIL_NON_VERIFIE'`, rediriger vers `/verifier-email`.
+- un bandeau en haut de chaque page : « Confirmez votre adresse email pour pouvoir envoyer une demande », avec un bouton vers `/client/verifier-email` ;
+- le bouton « Nouvelle demande » mène à `/client/verifier-email` au lieu du formulaire (la page `/client/demandes/nouvelle` redirige elle-même tant que l'email n'est pas confirmé) ;
+- si l'API répond `403` avec `code: 'EMAIL_NON_VERIFIE'`, rediriger vers `/client/verifier-email`.
 
 Les profs et l'admin ne sont pas concernés : ne rien leur afficher.
 

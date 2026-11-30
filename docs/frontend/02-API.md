@@ -209,7 +209,7 @@ Crée un **client** et le connecte.
 // sortie 201
 { token: string; user: User } // user.emailVerifieLe vaut null
 ```
-- Un **code de vérification à 6 chiffres** part aussitôt par email (valable 15 minutes). Après l'inscription, envoyer le client sur l'écran de saisie du code (voir `/verifier-email` dans `03`).
+- Un **code de vérification à 6 chiffres** part aussitôt par email (valable 15 minutes). Après l'inscription, envoyer le client sur l'écran de saisie du code (voir `/client/verifier-email` dans `03`).
 - `email` : converti en minuscules.
 - `telephone` : espaces, points et tirets retirés, puis 8 à 15 chiffres avec `+` optionnel (ex. `+229 01 97 00 00 00` devient `+2290197000000`).
 - `password` : 8 à 72 caractères.
@@ -279,7 +279,7 @@ Activation d'un compte prof depuis `FRONT_URL/invitation?token=...`.
 ## 6. Client — rôle `CLIENT`
 
 ### `POST /client/demandes`
-**403 avec `code: 'EMAIL_NON_VERIFIE'`** si le client n'a pas encore confirmé son email (`user.emailVerifieLe === null`). Le front doit l'empêcher en amont, et sur cette erreur renvoyer vers `/verifier-email`.
+**403 avec `code: 'EMAIL_NON_VERIFIE'`** si le client n'a pas encore confirmé son email (`user.emailVerifieLe === null`). Le front doit l'empêcher en amont, et sur cette erreur renvoyer vers `/client/verifier-email`.
 ```ts
 {
   villeId: number; niveauId: number; specialiteIds: number[];  // au moins 1, ids actifs de /referentiels

@@ -87,12 +87,12 @@ app/
     credits/page.tsx              crédits des photos
     connexion/page.tsx
     inscription/page.tsx
-    verifier-email/page.tsx       saisie du code reçu par email (client connecté)
     mot-de-passe-oublie/page.tsx
     reset-password/page.tsx       ?token=
     invitation/page.tsx           ?token=  (activation prof)
   client/                         layout mobile + RequireRole CLIENT
     page.tsx                      tableau de bord (code du jour en premier)
+    verifier-email/page.tsx       saisie du code reçu par email (?next=)
     demandes/page.tsx
     demandes/nouvelle/page.tsx
     demandes/[id]/page.tsx
@@ -164,7 +164,7 @@ Il n'y a pas encore de maquette : rester sur un design **sobre, clair et profess
 
 ## 9. Comptes pour tester
 
-- **Admin** : `gilbert@alloprof.com`. Le mot de passe est dans le `.env` du backend (`ADMIN_PASSWORD`) ; ne jamais le recopier dans le code du front.
+- **Admin** : compte de Gilbert MEDESSE. Son email et son mot de passe sont dans le `.env` du backend (`ADMIN_EMAIL` et `ADMIN_PASSWORD`), qui fait foi : ne jamais les recopier dans le code ni dans la doc du front.
 - **Client** : en créer un via `/inscription`.
 - **Prof** : le créer depuis l'admin. La réponse contient `invitation.lien` : l'ouvrir en navigation privée pour activer le compte, comme le ferait le prof depuis WhatsApp.
 - Pour tester le code du jour, l'assignation doit avoir un créneau **le jour de la semaine actuel**, avec `dateDebut` égale à aujourd'hui ou avant.
