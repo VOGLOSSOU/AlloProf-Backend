@@ -72,7 +72,7 @@ async function verifierEmail(req, res) {
 }
 
 async function renvoyerCodeEmail(req, res) {
-  if (req.user.emailVerifieLe) throw AppError.conflict('Votre adresse email est deja verifiee');
+  if (req.user.emailVerifieLe) throw AppError.conflict('Votre adresse email est déjà vérifiée');
 
   const attente = await attenteRenvoiCodeEmail(req.user.id);
   if (attente > 0) throw AppError.tooMany(`Patientez ${attente} seconde(s) avant de demander un nouveau code`);
@@ -82,9 +82,9 @@ async function renvoyerCodeEmail(req, res) {
     envoye = await envoyerCodeVerification(req.user);
   } catch (err) {
     console.error('[email] code de verification :', err.message);
-    throw new AppError(502, "L'email n'a pas pu etre envoye, reessayez dans quelques minutes");
+    throw new AppError(502, "L'email n'a pas pu être envoyé, réessayez dans quelques minutes");
   }
-  res.json({ message: `Un nouveau code a ete envoye a ${req.user.email}`, emailEnvoye: envoye });
+  res.json({ message: `Un nouveau code a été envoyé à ${req.user.email}`, emailEnvoye: envoye });
 }
 
 async function login(req, res) {
@@ -135,7 +135,7 @@ async function forgotPassword(req, res) {
     emailService.sendPasswordReset(user, token).catch((err) => console.error('Email reset :', err));
   }
 
-  res.json({ message: 'Si un compte existe avec cet email, un lien de reinitialisation a ete envoye' });
+  res.json({ message: 'Si un compte existe avec cet email, un lien de réinitialisation a été envoyé' });
 }
 
 async function resetPassword(req, res) {
@@ -145,7 +145,7 @@ async function resetPassword(req, res) {
     await setPassword(user, req.body.password, transaction);
   });
 
-  res.json({ message: 'Mot de passe modifie, vous pouvez vous connecter' });
+  res.json({ message: 'Mot de passe modifié, vous pouvez vous connecter' });
 }
 
 async function acceptInvitation(req, res) {

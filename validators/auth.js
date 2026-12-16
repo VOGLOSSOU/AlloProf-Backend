@@ -12,7 +12,7 @@ const register = z.object({
 
 // identifiant = email ou numero de telephone
 const login = z.object({
-  identifiant: z.string().trim().min(1, 'Email ou telephone requis'),
+  identifiant: z.string().trim().min(1, 'Email ou téléphone requis'),
   password: z.string().min(1, 'Mot de passe requis'),
 });
 

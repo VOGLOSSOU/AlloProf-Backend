@@ -7,7 +7,7 @@ const authLimiter = rateLimit({
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   skip: () => process.env.NODE_ENV === 'test',
-  message: { message: 'Trop de tentatives, reessayez dans quelques minutes' },
+  message: { message: 'Trop de tentatives, réessayez dans quelques minutes' },
 });
 
 module.exports = { authLimiter };

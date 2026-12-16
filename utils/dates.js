@@ -11,6 +11,12 @@ function today() {
   return toDateStr(new Date());
 }
 
+// Heure locale actuelle 'HH:MM:SS' (meme format que les colonnes TIME)
+function maintenantHeure() {
+  const now = new Date();
+  return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+}
+
 function monthOf(dateStr) {
   const [annee, mois] = dateStr.split('-').map(Number);
   return { annee, mois };
@@ -58,5 +64,5 @@ function formatMoisFr({ annee, mois }) {
 }
 
 module.exports = {
-  toDateStr, today, monthOf, addMonths, monthBounds, daysOfMonth, timeToMinutes, formatDateFr, formatMoisFr,
+  toDateStr, today, maintenantHeure, monthOf, addMonths, monthBounds, daysOfMonth, timeToMinutes, formatDateFr, formatMoisFr,
 };

@@ -15,7 +15,7 @@ const adminUpdate = z
     debloquer: z.boolean().optional(),
   })
   .refine((s) => s.statut !== 'ANNULEE' || s.motifAnnulation, {
-    message: "Le motif est obligatoire pour annuler une seance",
+    message: "Le motif est obligatoire pour annuler une séance",
     path: ['motifAnnulation'],
   });
 

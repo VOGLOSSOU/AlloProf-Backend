@@ -7,19 +7,19 @@ const telephone = z
   .string()
   .trim()
   .transform((value) => value.replace(/[\s.-]/g, ''))
-  .pipe(z.string().regex(/^\+?\d{8,15}$/, 'Numero de telephone invalide'));
+  .pipe(z.string().regex(/^\+?\d{8,15}$/, 'Numéro de téléphone invalide'));
 
 // bcrypt ignore tout au-dela de 72 octets
 const password = z
   .string()
-  .min(8, 'Le mot de passe doit contenir au moins 8 caracteres')
-  .max(72, 'Le mot de passe ne doit pas depasser 72 caracteres');
+  .min(8, 'Le mot de passe doit contenir au moins 8 caractères')
+  .max(72, 'Le mot de passe ne doit pas dépasser 72 caractères');
 
 const nom = z.string().trim().min(1, 'Champ obligatoire').max(100);
 
 const ids = z
   .array(z.coerce.number().int().positive())
-  .min(1, 'Au moins un element est requis')
+  .min(1, 'Au moins un élément est requis')
   .transform((values) => [...new Set(values)]);
 
 const token = z.string().trim().min(1, 'Jeton manquant');
@@ -37,7 +37,7 @@ const heure = z
   .regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, 'Heure attendue au format HH:MM')
   .transform((value) => `${value.slice(0, 5)}:00`);
 
-const montant = z.coerce.number().min(0, 'Le montant doit etre positif').max(9999999999.99);
+const montant = z.coerce.number().min(0, 'Le montant doit être positif').max(9999999999.99);
 
 const periode = {
   annee: z.coerce.number().int().min(2000).max(2100),

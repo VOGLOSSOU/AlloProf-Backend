@@ -8,7 +8,7 @@ const create = z.object({
   assignationId: id,
   sens: z.enum(SENS),
   ...periode,
-  montant: montant.refine((m) => m > 0, 'Le montant doit etre superieur a 0'),
+  montant: montant.refine((m) => m > 0, 'Le montant doit être supérieur à 0'),
   mode: z.enum(MODES).optional().nullable(),
   reference: texteOptionnel(100),
   statut: z.enum(['EN_ATTENTE', 'PAYE']).default('PAYE'),
@@ -17,7 +17,7 @@ const create = z.object({
 });
 
 const update = z.object({
-  montant: montant.refine((m) => m > 0, 'Le montant doit etre superieur a 0').optional(),
+  montant: montant.refine((m) => m > 0, 'Le montant doit être supérieur à 0').optional(),
   mode: z.enum(MODES).optional().nullable(),
   reference: texteOptionnel(100),
   statut: z.enum(['EN_ATTENTE', 'PAYE']).optional(),

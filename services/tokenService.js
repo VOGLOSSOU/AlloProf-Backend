@@ -50,7 +50,7 @@ async function consumeUserToken(token, type, { transaction } = {}) {
   });
 
   if (!record || record.usedAt || record.expiresAt < new Date()) {
-    throw AppError.badRequest('Lien invalide ou expire');
+    throw AppError.badRequest('Lien invalide ou expiré');
   }
 
   await record.update({ usedAt: new Date() }, { transaction });
@@ -107,7 +107,7 @@ async function checkEmailCode(userId, code, { transaction } = {}) {
   });
 
   if (!record || record.expiresAt < new Date()) {
-    throw AppError.badRequest('Code expire : demandez un nouveau code');
+    throw AppError.badRequest('Code expiré : demandez un nouveau code');
   }
   if (record.tentatives >= CODE_EMAIL.MAX_TENTATIVES) {
     throw AppError.badRequest("Trop d'essais : demandez un nouveau code");

@@ -1,6 +1,8 @@
 const { Op } = require('sequelize');
 const { Assignation, CreneauHebdo, Seance } = require('../models');
-const { today, monthOf, addMonths, monthBounds, daysOfMonth, timeToMinutes } = require('../utils/dates');
+const {
+  today, maintenantHeure, monthOf, addMonths, monthBounds, daysOfMonth, timeToMinutes,
+} = require('../utils/dates');
 const AppError = require('../utils/AppError');
 
 const JOURS = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
@@ -21,7 +23,12 @@ function assertNoInternalOverlap(creneaux) {
   for (let i = 0; i < creneaux.length; i += 1) {
     for (let j = i + 1; j < creneaux.length; j += 1) {
       if (overlaps(creneaux[i], creneaux[j])) {
-        throw AppError.badRequest(`Creneaux qui se chevauchent : ${describe(creneaux[i])} et ${describe(creneaux[j])}`);
+        throw new AppError(
+          400,
+          `Créneaux qui se chevauchent : ${describe(creneaux[i])} et ${describe(creneaux[j])}`,
+          undefined,
+          'CONFLIT_PLANNING',
+        );
       }
     }
   }
@@ -46,9 +53,11 @@ async function assertNoProfConflict({ professeurId, dateDebut, dateFin, creneaux
     for (const existing of other.creneaux) {
       const conflict = creneaux.find((creneau) => overlaps(creneau, existing));
       if (conflict) {
-        throw AppError.conflict(
-          `Le professeur a deja cours le ${describe(existing)} (assignation #${other.id})`,
+        throw new AppError(
+          409,
+          `Le professeur a déjà cours le ${describe(existing)} (assignation #${other.id})`,
           { assignationId: other.id, creneau: describe(conflict) },
+          'CONFLIT_PLANNING',
         );
       }
     }
@@ -56,8 +65,9 @@ async function assertNoProfConflict({ professeurId, dateDebut, dateFin, creneaux
 }
 
 // Cree les seances d'un mois a partir des creneaux (idempotent : les seances
-// existantes sont ignorees grace a l'index unique uq_seance)
-async function generateSeances(assignation, periode, { from, transaction } = {}) {
+// existantes sont ignorees grace a l'index unique uq_seance).
+// apresHeure : le jour `from`, ne cree que les seances qui commencent apres cette heure.
+async function generateSeances(assignation, periode, { from, apresHeure, transaction } = {}) {
   const creneaux = assignation.creneaux
     || await CreneauHebdo.findAll({ where: { assignationId: assignation.id }, transaction });
   const debut = [assignation.dateDebut, from].filter(Boolean).sort().pop();
@@ -67,7 +77,8 @@ async function generateSeances(assignation, periode, { from, transaction } = {})
   for (const day of daysOfMonth(periode)) {
     if (day.date < debut || day.date > fin) continue;
     for (const creneau of creneaux) {
-      if (creneau.jourSemaine === day.jourSemaine) {
+      const dejaCommencee = apresHeure && day.date === from && creneau.heureDebut <= apresHeure;
+      if (creneau.jourSemaine === day.jourSemaine && !dejaCommencee) {
         rows.push({
           assignationId: assignation.id,
           dateSeance: day.date,
@@ -83,13 +94,15 @@ async function generateSeances(assignation, periode, { from, transaction } = {})
 }
 
 // Mois courant + mois suivant : le prof et le client voient toujours la suite du calendrier
-async function generateUpcoming(assignation, { transaction } = {}) {
+async function generateUpcoming(assignation, { apresHeure, transaction } = {}) {
   const current = monthOf(today());
-  await generateSeances(assignation, current, { from: today(), transaction });
+  await generateSeances(assignation, current, { from: today(), apresHeure, transaction });
   await generateSeances(assignation, addMonths(current, 1), { transaction });
 }
 
-// Remplace le planning type : les seances futures non commencees sont recreees
+// Remplace le planning type : les seances non commencees (a venir, y compris
+// celles du jour dont l'heure n'est pas passee) sont supprimees puis recreees.
+// Une seance dont le client a deja affiche le code est conservee.
 async function replaceCreneaux(assignation, creneaux, { transaction } = {}) {
   await CreneauHebdo.destroy({ where: { assignationId: assignation.id }, transaction });
   const created = await CreneauHebdo.bulkCreate(
@@ -97,13 +110,23 @@ async function replaceCreneaux(assignation, creneaux, { transaction } = {}) {
     { transaction },
   );
 
+  const jour = today();
+  const heure = maintenantHeure();
   await Seance.destroy({
-    where: { assignationId: assignation.id, statut: 'PREVUE', codeSecret: null, dateSeance: { [Op.gt]: today() } },
+    where: {
+      assignationId: assignation.id,
+      statut: 'PREVUE',
+      codeSecret: null,
+      [Op.or]: [
+        { dateSeance: { [Op.gt]: jour } },
+        { dateSeance: jour, heureDebut: { [Op.gt]: heure } },
+      ],
+    },
     transaction,
   });
 
   assignation.creneaux = created;
-  await generateUpcoming(assignation, { transaction });
+  await generateUpcoming(assignation, { apresHeure: heure, transaction });
   return created;
 }
 

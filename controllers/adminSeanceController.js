@@ -22,7 +22,7 @@ async function list(req, res) {
 // Correction manuelle d'une seance (litige, rattrapage, deblocage apres trop d'essais...)
 async function update(req, res) {
   const seance = await Seance.findByPk(req.params.id);
-  if (!seance) throw AppError.notFound('Seance introuvable');
+  if (!seance) throw AppError.notFound('Séance introuvable');
 
   const { statut, motifAnnulation, debloquer } = req.body;
   const values = {};

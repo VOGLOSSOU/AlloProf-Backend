@@ -12,7 +12,7 @@ async function assertActiveIds(Model, ids, champ, { transaction } = {}) {
   const foundIds = new Set(found.map((row) => row.id));
   const missing = list.filter((id) => !foundIds.has(id));
   if (missing.length) {
-    throw AppError.badRequest('Donnees invalides', [{ champ, message: `Inexistants ou desactives : ${missing.join(', ')}` }]);
+    throw AppError.badRequest('Données invalides', [{ champ, message: `Inexistants ou désactivés : ${missing.join(', ')}` }]);
   }
 }
 

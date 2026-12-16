@@ -7,14 +7,14 @@ module.exports = (sequelize, DataTypes) => {
     email: {
       type: DataTypes.STRING(190),
       allowNull: false,
-      unique: { name: 'uq_users_email', msg: 'Cet email est deja utilise' },
+      unique: { name: 'uq_users_email', msg: 'Cet email est déjà utilisé' },
     },
     // null = email pas encore verifie (code envoye a l'inscription)
     emailVerifieLe: { type: DataTypes.DATE, allowNull: true },
     telephone: {
       type: DataTypes.STRING(30),
       allowNull: false,
-      unique: { name: 'uq_users_telephone', msg: 'Ce numero de telephone est deja utilise' },
+      unique: { name: 'uq_users_telephone', msg: 'Ce numéro de téléphone est déjà utilisé' },
     },
     passwordHash: { type: DataTypes.STRING(255), allowNull: true },
     mustChangePassword: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },

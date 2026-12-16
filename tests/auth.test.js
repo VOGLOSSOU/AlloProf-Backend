@@ -149,7 +149,7 @@ describe('POST /api/auth/invitation/accept', () => {
     jest.spyOn(UserToken, 'findOne').mockResolvedValue(null);
     const res = await request(app).post('/api/auth/invitation/accept').send({ token: 'abc', password: 'motdepasse123' });
     expect(res.status).toBe(400);
-    expect(res.body.message).toBe('Lien invalide ou expire');
+    expect(res.body.message).toBe('Lien invalide ou expiré');
   });
 
   it('refuse un jeton expire', async () => {

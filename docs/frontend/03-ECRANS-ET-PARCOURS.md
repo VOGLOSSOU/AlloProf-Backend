@@ -254,7 +254,7 @@ Sidebar : **Tableau de bord**, **Demandes**, **Assignations**, **Professeurs**, 
   - demandes `EN_ATTENTE` (`GET /admin/demandes?statut=EN_ATTENTE&limit=1`, lire `total`) ;
   - demandes `EN_RECHERCHE` ;
   - assignations `ACTIVE` ;
-  - profs avec invitation en attente.
+  - profs avec invitation en attente (`GET /admin/professeurs?compteActive=0&limit=1`, lire `total`).
 - Les dernières notifications (nouvelles demandes, séances bloquées), avec un lien direct.
 
 ### `/admin/demandes` — Liste

@@ -49,7 +49,7 @@ async function invitationPourAdmin(user, { token, expiresAt }) {
 
 async function list(req, res) {
   const {
-    q: recherche, disponibilite, sexe, villeId, specialiteId, niveauId, page, limit,
+    q: recherche, disponibilite, sexe, compteActive, villeId, specialiteId, niveauId, page, limit,
   } = req.query;
 
   const filtres = [
@@ -70,7 +70,10 @@ async function list(req, res) {
       model: User,
       as: 'user',
       attributes: [],
-      ...(like && { where: { [Op.or]: [{ nom: like }, { prenom: like }, { email: like }, { telephone: like }] } }),
+      where: {
+        ...(like && { [Op.or]: [{ nom: like }, { prenom: like }, { email: like }, { telephone: like }] }),
+        ...(compteActive !== undefined && { passwordHash: compteActive ? { [Op.ne]: null } : null }),
+      },
     }],
     order: [[{ model: User, as: 'user' }, 'nom', 'ASC'], [{ model: User, as: 'user' }, 'prenom', 'ASC']],
     ...q.paginate({ page, limit }),
@@ -141,7 +144,7 @@ async function update(req, res) {
 async function resendInvitation(req, res) {
   const user = await User.findOne({ where: { id: req.params.id, role: 'PROFESSEUR' } });
   if (!user) throw AppError.notFound('Professeur introuvable');
-  if (user.passwordHash) throw AppError.conflict('Ce professeur a deja active son compte');
+  if (user.passwordHash) throw AppError.conflict('Ce professeur a déjà activé son compte');
 
   const invitation = await issueUserToken(user.id, 'INVITATION');
   res.json({ invitation: await invitationPourAdmin(user, invitation) });

@@ -19,32 +19,32 @@ function errorHandler(err, req, res, next) {
 
   if (err instanceof ZodError) {
     return res.status(400).json({
-      message: 'Donnees invalides',
+      message: 'Données invalides',
       details: err.issues.map((issue) => ({ champ: issue.path.join('.'), message: issue.message })),
     });
   }
 
   if (err instanceof UniqueConstraintError) {
     return res.status(409).json({
-      message: 'Cette valeur existe deja',
+      message: 'Cette valeur existe déjà',
       details: err.errors.map((e) => ({ champ: e.path, message: e.message })),
     });
   }
 
   if (err instanceof ForeignKeyConstraintError) {
-    return res.status(409).json({ message: 'Reference invalide ou ressource encore utilisee' });
+    return res.status(409).json({ message: 'Référence invalide ou ressource encore utilisée' });
   }
 
   if (err instanceof ValidationError) {
     return res.status(400).json({
-      message: 'Donnees invalides',
+      message: 'Données invalides',
       details: err.errors.map((e) => ({ champ: e.path, message: e.message })),
     });
   }
 
   // Violation d'une contrainte CHECK : 3819 sous MySQL, 4025 sous MariaDB
   if (err instanceof DatabaseError && [3819, 4025].includes(err.original?.errno)) {
-    return res.status(400).json({ message: 'Donnees incoherentes', details: err.original.sqlMessage });
+    return res.status(400).json({ message: 'Données incohérentes', details: err.original.sqlMessage });
   }
 
   if (err.type === 'entity.parse.failed') {

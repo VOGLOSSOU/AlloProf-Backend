@@ -10,16 +10,16 @@ async function authenticate(req, res, next) {
   try {
     payload = verifyAccessToken(token);
   } catch {
-    throw AppError.unauthorized('Session invalide ou expiree');
+    throw AppError.unauthorized('Session invalide ou expirée');
   }
 
   const user = await User.findByPk(payload.sub);
-  if (!user) throw AppError.unauthorized('Session invalide ou expiree');
+  if (!user) throw AppError.unauthorized('Session invalide ou expirée');
   if (user.statut !== 'ACTIF') throw AppError.forbidden('Compte suspendu');
 
   // Mot de passe change depuis l'emission du jeton : on force une reconnexion
   if (user.passwordChangedAt && payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
-    throw AppError.unauthorized('Session expiree, reconnectez-vous');
+    throw AppError.unauthorized('Session expirée, reconnectez-vous');
   }
 
   req.user = user;

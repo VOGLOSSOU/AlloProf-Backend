@@ -171,22 +171,24 @@ Toute erreur renvoie :
 { message: string; details?: { champ: string; message: string }[] | string; code?: string }
 ```
 
-`code` est un identifiant stable à tester dans le code (le `message` peut changer). Valeur actuelle : `EMAIL_NON_VERIFIE` (voir `POST /client/demandes`).
+`code` est un identifiant stable à tester dans le code (le `message` peut changer). Valeurs actuelles :
+- `EMAIL_NON_VERIFIE` (voir `POST /client/demandes`) ;
+- `CONFLIT_PLANNING` : créneaux qui se chevauchent, ou conflit horaire avec une autre mission du prof (création d'assignation et `PUT .../creneaux`).
 
 | Statut | Cas | Exemple de `message` |
 |---|---|---|
-| 400 | Validation des entrées. `details[].champ` = chemin du champ, ex. `email`, `creneaux.0.heureFin` | `Donnees invalides` |
+| 400 | Validation des entrées. `details[].champ` = chemin du champ, ex. `email`, `creneaux.0.heureFin` | `Données invalides` |
 | 400 | Règle métier | `Code incorrect, encore 3 essai(s)` |
-| 401 | Pas de token, token invalide ou expiré, mot de passe changé depuis : **déconnecter** | `Session invalide ou expiree` |
+| 401 | Pas de token, token invalide ou expiré, mot de passe changé depuis : **déconnecter** | `Session invalide ou expirée` |
 | 401 | Mauvais identifiants (login) | `Identifiants incorrects` |
 | 403 | Mauvais rôle, compte suspendu, validation bloquée | `Acces refuse`, `Compte suspendu` |
 | 404 | Ressource absente **ou qui n'appartient pas à l'utilisateur** | `Demande introuvable` |
-| 409 | Doublon : `details[].champ` vaut `email`, `telephone`, `nom` ou `libelle` | `Cette valeur existe deja` + `details: [{ champ: 'email', message: 'Cet email est deja utilise' }]` |
-| 409 | Conflit métier | `Le professeur a deja cours le lundi 16:00-18:00 (assignation #12)` |
-| 429 | Trop de tentatives (routes publiques sensibles) | `Trop de tentatives, reessayez dans quelques minutes` |
+| 409 | Doublon : `details[].champ` vaut `email`, `telephone`, `nom` ou `libelle` | `Cette valeur existe déjà` + `details: [{ champ: 'email', message: 'Cet email est déjà utilisé' }]` |
+| 409 | Conflit métier | `Le professeur a déjà cours le lundi 16:00-18:00 (assignation #12)`, avec `code: 'CONFLIT_PLANNING'` |
+| 429 | Trop de tentatives (routes publiques sensibles) | `Trop de tentatives, réessayez dans quelques minutes` |
 | 500 | Erreur serveur | `Erreur interne du serveur` |
 
-Les messages de l'API sont en français, mais **sans accents** (ex. `Donnees invalides`). Les afficher tels quels convient ; pour soigner l'interface, on peut les surcharger côté front sur les cas fréquents.
+Les messages de l'API sont en français **avec accents**, rédigés pour être affichés tels quels aux utilisateurs. Pour réagir à une erreur précise dans le code, tester `status` et `code`, jamais le texte du message : il peut changer.
 
 ---
 
@@ -297,7 +299,7 @@ Activation d'un compte prof depuis `FRONT_URL/invitation?token=...`.
 }
 // 201 : Demande (+ assignations: [])
 ```
-400 avec `details: [{ champ: 'villeId', message: 'Inexistants ou desactives : 7' }]` si un id n'est pas actif. Les admins sont notifiés.
+400 avec `details: [{ champ: 'villeId', message: 'Inexistants ou désactivés : 7' }]` si un id n'est pas actif. Les admins sont notifiés.
 
 ### `GET /client/demandes?statut=&page=&limit=` — *paginée*
 `Demande[]` (avec ville, niveau, spécialités), plus récentes d'abord. Sans `noteAdmin` ni `traiteePar`.
@@ -361,11 +363,11 @@ Jamais de `codeSecret`. `codeGenereLe !== null` signifie que le client a affich�
 | Statut | `message` | Quoi afficher |
 |---|---|---|
 | 400 | `La validation n'est possible que le jour de la seance` | — |
-| 400 | `Le client n'a pas encore affiche le code du jour` | Inviter le prof à demander au client d'ouvrir son appli |
+| 400 | `Le client n'a pas encore affiché le code du jour` | Inviter le prof à demander au client d'ouvrir son appli |
 | 400 | `Code incorrect, encore N essai(s)` | Afficher N |
-| 403 | `Code incorrect : validation bloquee, l'administrateur a ete prevenu` | 5e erreur |
-| 403 | `Trop d'essais : validation bloquee, contactez l'administrateur` | Tentative alors que c'est déjà bloqué |
-| 409 | `Cette seance est deja effectuee` (ou `manquee`, `annulee`), `L'assignation n'est pas active` | — |
+| 403 | `Code incorrect : validation bloquée, l'administrateur a été prévenu` | 5e erreur |
+| 403 | `Trop d'essais : validation bloquée, contactez l'administrateur` | Tentative alors que c'est déjà bloqué |
+| 409 | `Cette séance est déjà effectuée` (ou `manquée`, `annulée`), `L'assignation n'est pas active` | — |
 | 404 | `Seance introuvable` | Pas une séance de ce prof |
 
 ### `GET /prof/paiements?page=&limit=` — *paginée*
@@ -426,8 +428,8 @@ Array<Professeur & {
 
 ### Professeurs
 
-#### `GET /admin/professeurs?q=&disponibilite=&sexe=&villeId=&specialiteId=&niveauId=&page=&limit=` — *paginée*
-`q` cherche dans nom, prénom, email et téléphone. Tri par nom puis prénom.
+#### `GET /admin/professeurs?q=&disponibilite=&sexe=&compteActive=&villeId=&specialiteId=&niveauId=&page=&limit=` — *paginée*
+`q` cherche dans nom, prénom, email et téléphone. `compteActive=0` : invitations pas encore utilisées ; `compteActive=1` : comptes activés (le nombre d'invitations en attente est donc `total` de `?compteActive=0&limit=1`). Tri par nom puis prénom.
 ```ts
 Professeur & { user: UserPublic & { compteActive: 0 | 1 }; specialites; villes; niveaux }
 ```
@@ -497,11 +499,11 @@ Erreurs à afficher clairement :
 
 | Statut | Cas |
 |---|---|
-| 400 | Créneaux qui se chevauchent dans le planning saisi (`Creneaux qui se chevauchent : lundi 08:00-10:00 et lundi 09:00-11:00`) |
+| 400 | Créneaux qui se chevauchent dans le planning saisi (`Créneaux qui se chevauchent : lundi 08:00-10:00 et lundi 09:00-11:00`), `code: 'CONFLIT_PLANNING'` |
 | 409 | La demande a déjà une assignation active (`... : terminez-la d'abord`) |
 | 409 | Demande annulée ou rejetée |
 | 409 | Prof suspendu ou indisponible |
-| 409 | **Conflit horaire** avec une autre assignation active du prof (`Le professeur a deja cours le ...`) |
+| 409 | **Conflit horaire** avec une autre assignation active du prof (`Le professeur a déjà cours le ...`), `code: 'CONFLIT_PLANNING'` |
 
 #### `GET /admin/assignations?statut=&professeurId=&demandeId=&page=&limit=` — *paginée*
 `Assignation & { demande (avec client.user), professeur (avec user) }`, **sans** `creneaux`.
@@ -524,7 +526,7 @@ Assignation complète, avec en plus `paiements: Paiement[]`.
 | vers `TERMINEE` | Définitif. `dateFin` ramenée à aujourd'hui, séances futures annulées. Avec `relancerDemande: true`, la demande repasse en `EN_RECHERCHE` (pour assigner un autre prof) |
 
 #### `PUT /admin/assignations/:id/creneaux`
-`{ creneaux: [...] }` remplace tout le planning. Les séances futures non commencées sont recréées. Mêmes contrôles de chevauchement et de conflit que la création.
+`{ creneaux: [...] }` remplace tout le planning. Les séances non commencées sont supprimées puis recréées selon le nouveau planning, **y compris celles du jour même dont l'heure n'est pas passée** ; aucune séance n'est créée aujourd'hui à une heure déjà passée. Une séance dont le client a déjà affiché le code est conservée. Mêmes contrôles de chevauchement et de conflit que la création.
 
 #### `POST /admin/assignations/:id/seances`
 `{ annee, mois }` planifie un mois plus lointain (le mois courant et le suivant sont automatiques). Renvoie `{ seancesPlanifiees: number }`. Pas de doublon si on relance.

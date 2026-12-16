@@ -34,17 +34,17 @@ async function validerPresence(seanceId, professeurId, code) {
       transaction,
     });
 
-    if (!seance || assignation.professeurId !== professeurId) throw AppError.notFound('Seance introuvable');
-    if (seance.statut !== 'PREVUE') throw AppError.conflict(`Cette seance est deja ${seance.statut.toLowerCase()}`);
+    if (!seance || assignation.professeurId !== professeurId) throw AppError.notFound('Séance introuvable');
+    if (seance.statut !== 'PREVUE') throw AppError.conflict(`Cette séance est déjà ${{ EFFECTUEE: 'effectuée', MANQUEE: 'manquée', ANNULEE: 'annulée' }[seance.statut] ?? seance.statut.toLowerCase()}`);
     if (assignation.statut !== 'ACTIVE') throw AppError.conflict("L'assignation n'est pas active");
     if (seance.dateSeance !== today()) {
-      throw AppError.badRequest("La validation n'est possible que le jour de la seance");
+      throw AppError.badRequest("La validation n'est possible que le jour de la séance");
     }
     if (seance.tentativesEchouees >= MAX_TENTATIVES) {
-      throw AppError.forbidden("Trop d'essais : validation bloquee, contactez l'administrateur");
+      throw AppError.forbidden("Trop d'essais : validation bloquée, contactez l'administrateur");
     }
     if (!seance.codeSecret) {
-      throw AppError.badRequest("Le client n'a pas encore affiche le code du jour");
+      throw AppError.badRequest("Le client n'a pas encore affiché le code du jour");
     }
 
     if (!codesEgaux(code, seance.codeSecret)) {
@@ -75,7 +75,7 @@ async function validerPresence(seanceId, professeurId, code) {
   if (!result.ok) {
     throw result.restantes > 0
       ? AppError.badRequest(`Code incorrect, encore ${result.restantes} essai(s)`)
-      : AppError.forbidden("Code incorrect : validation bloquee, l'administrateur a ete prevenu");
+      : AppError.forbidden("Code incorrect : validation bloquée, l'administrateur a été prévenu");
   }
   return result.seance;
 }

@@ -7,9 +7,9 @@ const creneau = z
     heureDebut: heure,
     heureFin: heure,
   })
-  .refine((c) => c.heureFin > c.heureDebut, { message: "L'heure de fin doit etre apres l'heure de debut", path: ['heureFin'] });
+  .refine((c) => c.heureFin > c.heureDebut, { message: "L'heure de fin doit être après l'heure de début", path: ['heureFin'] });
 
-const creneaux = z.array(creneau).min(1, 'Au moins un creneau est requis').max(21);
+const creneaux = z.array(creneau).min(1, 'Au moins un créneau est requis').max(21);
 
 const create = z
   .object({
@@ -22,7 +22,7 @@ const create = z
     tarifProf: montant,
     creneaux,
   })
-  .refine((a) => !a.dateFin || a.dateFin >= a.dateDebut, { message: 'La date de fin doit etre apres la date de debut', path: ['dateFin'] });
+  .refine((a) => !a.dateFin || a.dateFin >= a.dateDebut, { message: 'La date de fin doit être après la date de début', path: ['dateFin'] });
 
 const update = z.object({
   dateFin: dateStr.optional().nullable(),

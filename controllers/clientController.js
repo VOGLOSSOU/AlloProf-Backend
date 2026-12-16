@@ -81,7 +81,7 @@ async function annulerDemande(req, res) {
   const demande = await Demande.findOne({ where: { id: req.params.id, clientId: req.user.id } });
   if (!demande) throw AppError.notFound('Demande introuvable');
   if (!['EN_ATTENTE', 'EN_RECHERCHE'].includes(demande.statut)) {
-    throw AppError.conflict("Cette demande ne peut plus etre annulee, contactez l'administrateur");
+    throw AppError.conflict("Cette demande ne peut plus être annulée, contactez l'administrateur");
   }
 
   await sequelize.transaction(async (transaction) => {

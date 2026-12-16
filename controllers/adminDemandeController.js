@@ -42,7 +42,7 @@ async function update(req, res) {
   const demande = await Demande.findByPk(req.params.id);
   if (!demande) throw AppError.notFound('Demande introuvable');
   if (['ASSIGNEE', 'ANNULEE'].includes(demande.statut) && req.body.statut) {
-    throw AppError.conflict(`Une demande ${demande.statut.toLowerCase()} ne peut pas changer de statut ici`);
+    throw AppError.conflict(`Une demande ${{ ASSIGNEE: 'assignée', ANNULEE: 'annulée' }[demande.statut] ?? demande.statut.toLowerCase()} ne peut pas changer de statut ici`);
   }
 
   const changementStatut = req.body.statut && req.body.statut !== demande.statut;

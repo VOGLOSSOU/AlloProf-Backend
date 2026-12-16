@@ -10,7 +10,7 @@ const { today, formatDateFr } = require('../utils/dates');
 const AppError = require('../utils/AppError');
 
 const MOTIF_SUSPENSION = 'Assignation suspendue';
-const MOTIF_FIN = 'Assignation terminee';
+const MOTIF_FIN = 'Assignation terminée';
 
 function findAssignation(id, { transaction } = {}) {
   return Assignation.findByPk(id, {
@@ -40,17 +40,17 @@ async function create(req, res) {
   const demande = await Demande.findByPk(data.demandeId);
   if (!demande) throw AppError.notFound('Demande introuvable');
   if (!['EN_ATTENTE', 'EN_RECHERCHE', 'ASSIGNEE'].includes(demande.statut)) {
-    throw AppError.conflict(`Impossible d'assigner une demande ${demande.statut.toLowerCase()}`);
+    throw AppError.conflict(`Impossible d'assigner une demande ${{ ANNULEE: 'annulée', REJETEE: 'refusée' }[demande.statut] ?? demande.statut.toLowerCase()}`);
   }
   const active = await Assignation.findOne({ where: { demandeId: demande.id, statut: 'ACTIVE' } });
   if (active) {
-    throw AppError.conflict(`Cette demande a deja une assignation active (#${active.id}) : terminez-la d'abord`);
+    throw AppError.conflict(`Cette demande a déjà une assignation active (#${active.id}) : terminez-la d'abord`);
   }
 
   const professeur = await Professeur.findByPk(data.professeurId, { include: [{ model: User, as: 'user' }] });
   if (!professeur) throw AppError.notFound('Professeur introuvable');
   if (professeur.user.statut !== 'ACTIF') throw AppError.conflict('Le compte de ce professeur est suspendu');
-  if (professeur.disponibilite !== 'DISPONIBLE') throw AppError.conflict("Ce professeur est marque indisponible");
+  if (professeur.disponibilite !== 'DISPONIBLE') throw AppError.conflict("Ce professeur est marqué indisponible");
 
   planning.assertNoInternalOverlap(creneaux);
 
@@ -117,11 +117,11 @@ async function get(req, res) {
 // Tarifs / date de fin. Les tarifs s'appliquent au calcul des mois non encore regles.
 async function update(req, res) {
   const assignation = await findOr404(req.params.id);
-  if (assignation.statut === 'TERMINEE') throw AppError.conflict('Assignation terminee : modification impossible');
+  if (assignation.statut === 'TERMINEE') throw AppError.conflict('Assignation terminée : modification impossible');
 
   const values = q.defined(req.body);
   if (values.dateFin && values.dateFin < assignation.dateDebut) {
-    throw AppError.badRequest('La date de fin doit etre apres la date de debut');
+    throw AppError.badRequest('La date de fin doit être après la date de début');
   }
 
   await sequelize.transaction(async (transaction) => {
@@ -144,7 +144,7 @@ async function changeStatut(req, res) {
   const { statut, relancerDemande } = req.body;
   const assignation = await findOr404(req.params.id);
   if (assignation.statut === statut) return res.json(await findAssignation(assignation.id));
-  if (assignation.statut === 'TERMINEE') throw AppError.conflict('Une assignation terminee ne peut pas etre reactivee');
+  if (assignation.statut === 'TERMINEE') throw AppError.conflict('Une assignation terminée ne peut pas être réactivée');
 
   await sequelize.transaction(async (transaction) => {
     const seancesFutures = { assignationId: assignation.id, dateSeance: { [Op.gte]: today() } };
@@ -154,7 +154,7 @@ async function changeStatut(req, res) {
         where: { demandeId: assignation.demandeId, statut: 'ACTIVE', id: { [Op.ne]: assignation.id } },
         transaction,
       });
-      if (autre) throw AppError.conflict(`La demande a deja une autre assignation active (#${autre.id})`);
+      if (autre) throw AppError.conflict(`La demande a déjà une autre assignation active (#${autre.id})`);
 
       const creneaux = await CreneauHebdo.findAll({ where: { assignationId: assignation.id }, transaction });
       await planning.assertNoProfConflict({
@@ -201,7 +201,7 @@ async function changeStatut(req, res) {
 
 async function replaceCreneaux(req, res) {
   const assignation = await findOr404(req.params.id);
-  if (assignation.statut === 'TERMINEE') throw AppError.conflict('Assignation terminee : modification impossible');
+  if (assignation.statut === 'TERMINEE') throw AppError.conflict('Assignation terminée : modification impossible');
   const { creneaux } = req.body;
   planning.assertNoInternalOverlap(creneaux);
 

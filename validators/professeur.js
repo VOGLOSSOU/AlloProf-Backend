@@ -30,6 +30,8 @@ const list = z.object({
   q: z.string().trim().max(100).optional(),
   disponibilite: z.enum(['DISPONIBLE', 'INDISPONIBLE']).optional(),
   sexe: z.enum(['HOMME', 'FEMME']).optional(),
+  // 0 = invitation pas encore utilisee, 1 = compte active
+  compteActive: z.enum(['0', '1']).transform(Number).optional(),
   villeId: id.optional(),
   specialiteId: id.optional(),
   niveauId: id.optional(),
