@@ -13,7 +13,7 @@ const AppError = require('../utils/AppError');
 const assignationPourClient = () => ({
   model: Assignation,
   as: 'assignations',
-  attributes: ['id', 'statut', 'dateDebut', 'dateFin', 'uniteTarif', 'tarifClient'],
+  attributes: ['id', 'statut', 'dateDebut', 'dateFin', 'uniteTarif', 'tarifClient', 'devise'],
   include: [q.professeurAvecUser(), q.creneaux()],
 });
 
@@ -39,7 +39,9 @@ async function createDemande(req, res) {
     );
   }
   const { specialiteIds, ...data } = req.body;
-  await assertActiveIds(Ville, data.villeId, 'villeId');
+  const ville = await Ville.findByPk(data.villeId);
+  if (!ville?.estActive || !ville.codeInsee) throw AppError.badRequest('Choisissez une commune française active');
+  data.devise = 'EUR';
   await assertActiveIds(Niveau, data.niveauId, 'niveauId');
   await assertActiveIds(Specialite, specialiteIds, 'specialiteIds');
 
@@ -130,6 +132,7 @@ async function seancesDuJour(req, res) {
   const result = [];
   for (const seance of seances) {
     const withCode = await ensureCode(seance);
+    if (withCode.dateSeance !== today() || withCode.statut !== 'PREVUE' || !withCode.codeSecret) continue;
     result.push({ ...withCode.toJSON(), codeSecret: withCode.codeSecret });
   }
   res.json(result);

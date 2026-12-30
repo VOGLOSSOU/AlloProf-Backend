@@ -6,7 +6,7 @@ const AppError = require('../utils/AppError');
 
 const { formatMoisFr } = require('../utils/dates');
 
-const formatMontant = (montant) => `${Number(montant).toLocaleString('fr-FR')} FCFA`;
+const formatMontant = ({ montant, devise }) => `${Number(montant).toLocaleString('fr-FR')} ${devise === 'EUR' ? '€' : 'FCFA'}`;
 
 // Un paiement PAYE a toujours une date (contrainte chk_paiements_paye)
 function avecDatePaiement(values, existing) {
@@ -29,7 +29,7 @@ async function notifierSiPaye(paiement, avant, { transaction }) {
   await notify(versProf ? assignation.professeurId : assignation.demande.clientId, {
     type: versProf ? 'PAIEMENT_RECU' : 'PAIEMENT_ENREGISTRE',
     titre: versProf ? 'Paiement reçu' : 'Paiement enregistré',
-    message: `${formatMontant(paiement.montant)} pour ${formatMoisFr(paiement)}`,
+    message: `${formatMontant(paiement)} pour ${formatMoisFr(paiement)}`,
     data: { paiementId: paiement.id, assignationId: paiement.assignationId },
   }, { transaction });
 }
@@ -57,7 +57,7 @@ async function create(req, res) {
     const assignation = await Assignation.findByPk(req.body.assignationId, { transaction, lock: true });
     if (!assignation) throw AppError.notFound('Assignation introuvable');
     await verifierPaiement(assignation, req.body, transaction);
-    const created = await Paiement.create(avecDatePaiement(req.body), { transaction });
+    const created = await Paiement.create(avecDatePaiement({ ...req.body, devise: assignation.devise }), { transaction });
     await notifierSiPaye(created, null, { transaction });
     return created;
   });

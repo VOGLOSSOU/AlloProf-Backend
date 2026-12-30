@@ -1,5 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
   const Paiement = sequelize.define('Paiement', {
+    devise: { type: DataTypes.CHAR(3), allowNull: true },
     id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
     assignationId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
     sens: { type: DataTypes.ENUM('CLIENT_VERS_ADMIN', 'ADMIN_VERS_PROF'), allowNull: false },

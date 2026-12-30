@@ -5,7 +5,7 @@ const q = require('../utils/query');
 const { monthBounds } = require('../utils/dates');
 
 // Le prof voit son propre tarif, jamais celui facture au client
-const ATTRIBUTS_ASSIGNATION = ['id', 'demandeId', 'statut', 'dateDebut', 'dateFin', 'uniteTarif', 'tarifProf'];
+const ATTRIBUTS_ASSIGNATION = ['id', 'demandeId', 'statut', 'dateDebut', 'dateFin', 'uniteTarif', 'tarifProf', 'devise'];
 
 // Ni le budget du client, ni la note interne de l'admin, ni la preference de sexe
 // (elle sert a l'admin pour choisir le prof)

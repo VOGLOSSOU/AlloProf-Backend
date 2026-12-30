@@ -18,11 +18,13 @@ const TYPES_AVEC_EMAIL = new Set([
 // Page du front ouverte par le bouton de l'email (memes liens que la cloche, voir docs/frontend/03)
 function cheminNotification(type, role, data = {}) {
   if (role === 'ADMIN') {
+    if (type === 'PLANNING_MODIFIE' && data.assignationId) return `/admin/assignations/${data.assignationId}?onglet=${data.seanceId ? 'seances' : 'planning'}`;
     if (type === 'SEANCE_BLOQUEE' && data.assignationId) return `/admin/assignations/${data.assignationId}`;
     if (data.demandeId) return `/admin/demandes/${data.demandeId}`;
     return '/admin';
   }
   if (role === 'PROFESSEUR') {
+    if (type === 'PLANNING_MODIFIE' && data.seanceId) return '/prof/calendrier';
     if (type === 'PAIEMENT_RECU') return '/prof/paiements';
     return '/prof/missions';
   }

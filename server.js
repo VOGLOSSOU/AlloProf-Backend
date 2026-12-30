@@ -1,5 +1,6 @@
 require('dotenv').config({ quiet: true });
 
+process.env.TZ = 'Europe/Paris';
 const app = require('./app');
 const { sequelize } = require('./models');
 const { startScheduler } = require('./jobs/scheduler');

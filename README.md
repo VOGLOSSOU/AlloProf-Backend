@@ -43,7 +43,7 @@ docs/          cahier des charges et modélisation
 - Les attributs JS sont en camelCase, les colonnes en snake_case (`underscored: true`).
 - Les erreurs métier se lèvent avec `AppError` (`throw AppError.notFound('Demande introuvable')`) ; le middleware `errorHandler` traduit aussi les erreurs Zod et Sequelize en réponses JSON propres.
 - `User.toJSON()` retire `passwordHash` et `Seance.toJSON()` retire `codeSecret` : le code n'est renvoyé explicitement qu'au client concerné.
-- Dates métier (`date_seance`, `date_debut`...) manipulées en chaînes `AAAA-MM-JJ` ; « aujourd'hui » = date locale du fuseau `TZ` du `.env`.
+- Dates métier (`date_seance`, `date_debut`...) manipulées en chaînes `AAAA-MM-JJ` ; « aujourd'hui » = date locale de Paris (`Europe/Paris`).
 - Chaque connexion MySQL passe en mode strict (`config/database.js`) : certains hébergeurs ne l'activent pas et tronqueraient les valeurs invalides en silence.
 - Inclure les relations via les fonctions de `utils/query.js` : Sequelize modifie les objets d'include, ne jamais partager le même objet entre deux includes.
 
@@ -183,3 +183,26 @@ une table ni lancer un undo pour débloquer le démarrage. Aucun rollback ou see
 En recette, vérifier le changement de tarif après paiement, le refus d’un règlement
 professeur anticipé, la prolongation sur un créneau occupé et le remplacement du planning
 pendant une suspension. Contrôler les calendriers des deux utilisateurs après reprise.
+
+## Lancement France
+
+Les cinq migrations `20261230000100` à `20261230000104` ajoutent des colonnes
+facultatives sans réécrire les données métier. Le compte SQL du backend doit avoir
+le droit ALTER sur les tables concernées. Déployer aussi `data/communes-fr.json`
+et le manifeste de migrations. Les nouvelles demandes sont en EUR. Leur devise
+suit les assignations et les paiements. Une devise nulle désigne les anciens FCFA.
+Aucun taux de change n’est appliqué. Les horaires de cours sont en heure de Paris,
+y compris pour les départements d’outre-mer. Les heures déjà saisies restent inchangées.
+
+- `GET /api/communes?q=...` recherche par nom ou code postal, 50 suggestions maximum.
+  Sans saisie, une sélection de grandes villes est affichée.
+- `POST /api/communes` avec `{"code":"75056"}` sélectionne une commune par code INSEE.
+  Ces deux routes sont réservées aux clients et administrateurs. Le catalogue est local.
+  La ville est créée une seule fois, à sa première sélection, et peut être désactivée.
+  Les villes historiques sans code INSEE restent visibles sur leurs dossiers.
+- `PATCH /api/client/seances/:id/decaler` reçoit `dateSeance` et `heureDebut`.
+  Le cours conserve sa durée. Le code du jour éventuel est invalidé.
+- `PUT /api/client/assignations/:id/creneaux` reçoit une liste `creneaux` comme
+  l’éditeur admin. La famille conserve le nombre et les durées des séances.
+  Les deux modifications du planning prennent effet directement et déclenchent
+  des notifications pour le professeur et les administrateurs actifs.

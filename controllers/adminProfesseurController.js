@@ -22,9 +22,17 @@ function lieA(table, colonne, id) {
   );
 }
 
-async function assertReferentiels({ specialiteIds, villeIds, niveauIds }) {
+async function assertReferentiels({ specialiteIds, villeIds, niveauIds }, professeur) {
   if (specialiteIds) await assertActiveIds(Specialite, specialiteIds, 'specialiteIds');
-  if (villeIds) await assertActiveIds(Ville, villeIds, 'villeIds');
+  if (villeIds) {
+    // Les anciennes zones restent liées au profil, sans être proposées à l'ajout.
+    const anciennes = professeur ? await professeur.getVilles({ attributes: ['id'] }) : [];
+    const ajouts = villeIds.filter((id) => !anciennes.some((v) => v.id === id));
+    if (ajouts.length) {
+      const count = await Ville.count({ where: { id: ajouts, estActive: true, codeInsee: { [Op.ne]: null } } });
+      if (count !== ajouts.length) throw AppError.badRequest('Sélectionnez des communes françaises actives');
+    }
+  }
   if (niveauIds) await assertActiveIds(Niveau, niveauIds, 'niveauIds');
 }
 
@@ -128,7 +136,7 @@ async function update(req, res) {
   const {
     nom, prenom, email, telephone, bio, sexe, disponibilite, specialiteIds, villeIds, niveauIds,
   } = req.body;
-  await assertReferentiels(req.body);
+  await assertReferentiels(req.body, professeur);
 
   await sequelize.transaction(async (transaction) => {
     await professeur.user.update(q.defined({ nom, prenom, email, telephone }), { transaction });

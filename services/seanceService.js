@@ -15,7 +15,7 @@ async function ensureCode(seance) {
   const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
   await Seance.update(
     { codeSecret: code, codeGenereLe: new Date() },
-    { where: { id: seance.id, codeSecret: null } },
+    { where: { id: seance.id, codeSecret: null, dateSeance: today(), statut: 'PREVUE' } },
   );
   return seance.reload();
 }

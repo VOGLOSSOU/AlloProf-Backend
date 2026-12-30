@@ -1,5 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
   const Seance = sequelize.define('Seance', {
+    origine: { type: DataTypes.STRING(19), allowNull: true },
     id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
     assignationId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
     dateSeance: { type: DataTypes.DATEONLY, allowNull: false },

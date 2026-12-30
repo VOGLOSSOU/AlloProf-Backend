@@ -60,6 +60,7 @@ function buildRecap(assignation, periode, seances, paiements) {
 
   return {
     periode,
+    devise: assignation.devise || 'XOF',
     uniteTarif: assignation.uniteTarif,
     seances: {
       prevues: compteur.PREVUE,

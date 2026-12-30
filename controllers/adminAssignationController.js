@@ -1,3 +1,4 @@
+const { modifierAssignation } = require('../services/modifierAssignation');
 const { archiverTarif } = require('../services/tarifService');
 const { Op } = require('sequelize');
 const {
@@ -59,7 +60,7 @@ async function create(req, res) {
     await Professeur.findByPk(data.professeurId, { transaction, lock: true });
     await planning.assertNoProfConflict({ ...data, creneaux }, { transaction });
 
-    const assignation = await Assignation.create(data, { transaction });
+    const assignation = await Assignation.create({ ...data, devise: demande.devise }, { transaction });
     assignation.creneaux = await CreneauHebdo.bulkCreate(
       creneaux.map((creneau) => ({ ...creneau, assignationId: assignation.id })),
       { transaction },
@@ -114,19 +115,6 @@ async function get(req, res) {
     order: [['annee', 'DESC'], ['mois', 'DESC'], ['createdAt', 'DESC']],
   });
   res.json({ ...assignation.toJSON(), paiements });
-}
-
-// Sérialiser les écritures de planning pour un même professeur avant toute lecture des créneaux.
-async function modifierAssignation(id, operation) {
-  const initial = await findOr404(id);
-  return sequelize.transaction(async (transaction) => {
-    await Professeur.findByPk(initial.professeurId, { transaction, lock: true });
-    const assignation = await Assignation.findByPk(id, {
-      include: [{ model: Demande, as: 'demande' }], transaction, lock: true,
-    });
-    if (!assignation) throw AppError.notFound('Assignation introuvable');
-    return operation(assignation, transaction);
-  });
 }
 
 async function update(req, res) {

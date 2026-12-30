@@ -1,7 +1,7 @@
 'use strict';
 
 // Referentiels de depart (modifiables ensuite par l'admin)
-const villes = ['Cotonou', 'Abomey-Calavi', 'Porto-Novo', 'Parakou'];
+// Les communes sont enregistrées à leur première sélection.
 
 const specialites = [
   'Mathematiques', 'Physique-Chimie', 'SVT', 'Francais', 'Anglais',
@@ -15,7 +15,6 @@ const niveaux = [
 
 module.exports = {
   async up(queryInterface) {
-    await queryInterface.bulkInsert('villes', villes.map((nom) => ({ nom })), { ignoreDuplicates: true });
     await queryInterface.bulkInsert('specialites', specialites.map((libelle) => ({ libelle })), { ignoreDuplicates: true });
     await queryInterface.bulkInsert(
       'niveaux',
@@ -28,6 +27,5 @@ module.exports = {
     const { Op } = Sequelize;
     await queryInterface.bulkDelete('niveaux', { libelle: { [Op.in]: niveaux } });
     await queryInterface.bulkDelete('specialites', { libelle: { [Op.in]: specialites } });
-    await queryInterface.bulkDelete('villes', { nom: { [Op.in]: villes } });
   },
 };

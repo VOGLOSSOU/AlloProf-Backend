@@ -1,3 +1,4 @@
+process.env.TZ = 'Europe/Paris';
 const cron = require('node-cron');
 const { marquerSeancesManquees, genererSeancesAVenir } = require('../services/seanceService');
 
@@ -8,7 +9,7 @@ async function runDailyJobs() {
 }
 
 function startScheduler() {
-  // Chaque nuit a 00:05 (heure locale, TZ du .env)
+  // Chaque nuit a 00:05 (heure de Paris)
   cron.schedule('5 0 * * *', () => runDailyJobs().catch((err) => console.error('[jobs]', err)));
   // Rattrapage au demarrage (serveur eteint a minuit, deploiement...)
   runDailyJobs().catch((err) => console.error('[jobs]', err));

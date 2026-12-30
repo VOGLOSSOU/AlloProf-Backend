@@ -2,6 +2,7 @@ module.exports = (sequelize, DataTypes) => {
   // La colonne generee active_demande_id (unicite de l'assignation ACTIVE)
   // est geree par MySQL : elle n'est volontairement pas declaree ici.
   const Assignation = sequelize.define('Assignation', {
+    devise: { type: DataTypes.CHAR(3), allowNull: true },
     id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
     demandeId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
     professeurId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
