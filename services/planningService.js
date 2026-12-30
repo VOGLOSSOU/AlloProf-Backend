@@ -68,6 +68,7 @@ async function assertNoProfConflict({ professeurId, dateDebut, dateFin, creneaux
 // existantes sont ignorees grace a l'index unique uq_seance).
 // apresHeure : le jour `from`, ne cree que les seances qui commencent apres cette heure.
 async function generateSeances(assignation, periode, { from, apresHeure, transaction } = {}) {
+  if (assignation.statut !== 'ACTIVE') return 0;
   const creneaux = assignation.creneaux
     || await CreneauHebdo.findAll({ where: { assignationId: assignation.id }, transaction });
   const debut = [assignation.dateDebut, from].filter(Boolean).sort().pop();

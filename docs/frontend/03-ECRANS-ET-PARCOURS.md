@@ -353,7 +353,7 @@ Les boutons s'adaptent au statut ; une assignation `TERMINEE` est en lecture seu
 - Plus la marge, les compteurs de séances et un badge « Mois complet, le prof peut être payé » si `moisComplet`.
 - Boutons :
   - « Enregistrer un paiement client », qui pré-remplit `sens: CLIENT_VERS_ADMIN`, la période et `montant = client.reste` ;
-  - « Payer le prof », qui pré-remplit `sens: ADMIN_VERS_PROF` et `montant = prof.reste`, et affiche un avertissement si `!moisComplet`.
+  - « Payer le prof », qui pré-remplit `sens: ADMIN_VERS_PROF` et `montant = prof.reste`, et impose le statut en attente si `!moisComplet`.
 - Liste des paiements de l'assignation (`paiements` de `GET /admin/assignations/:id`), avec modification et suppression.
 - Après chaque paiement, invalider le récap.
 

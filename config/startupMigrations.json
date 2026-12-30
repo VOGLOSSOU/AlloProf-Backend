@@ -1,0 +1,11 @@
+{
+  "baseline": [
+    "20261103000000-init-schema.js",
+    "20261103000100-add-password-changed-at.js",
+    "20261128000000-preferences-demande.js",
+    "20261129000000-verification-email.js"
+  ],
+  "approved": {
+    "20261230000000-tarifs.js": "b6922a157eb5c6744a9f7dbf723aaeaf7d09c07bd1717a04bb161e80361c63e7"
+  }
+}

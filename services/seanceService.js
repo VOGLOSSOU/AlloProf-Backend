@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const { Op } = require('sequelize');
-const { sequelize, Seance, Assignation, Demande, CreneauHebdo } = require('../models');
+const { sequelize, Seance, Assignation, Demande } = require('../models');
 const { notify, notifyAdmins } = require('./notificationService');
 const { generateUpcoming } = require('./planningService');
 const { today, formatDateFr } = require('../utils/dates');
@@ -92,10 +92,13 @@ async function marquerSeancesManquees() {
 async function genererSeancesAVenir() {
   const assignations = await Assignation.findAll({
     where: { statut: 'ACTIVE' },
-    include: [{ model: CreneauHebdo, as: 'creneaux' }],
+    attributes: ['id'],
   });
   for (const assignation of assignations) {
-    await generateUpcoming(assignation);
+    await sequelize.transaction(async (transaction) => {
+      const current = await Assignation.findByPk(assignation.id, { transaction, lock: true });
+      if (current?.statut === 'ACTIVE') await generateUpcoming(current, { transaction });
+    });
   }
   return assignations.length;
 }

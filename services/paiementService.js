@@ -1,3 +1,5 @@
+const AppError = require('../utils/AppError');
+const { tarifDuMois } = require('./tarifService');
 const { Op } = require('sequelize');
 const { Seance, Paiement } = require('../models');
 const { today, monthBounds, timeToMinutes } = require('../utils/dates');
@@ -26,6 +28,11 @@ function sommeParStatut(paiements, sens) {
     }, { paye: 0, enAttente: 0 });
 }
 
+function dansPeriode(a, periode) {
+  const { debut, fin } = monthBounds(periode);
+  return !(a.dateDebut > fin || (a.dateFin && a.dateFin < debut));
+}
+
 function buildRecap(assignation, periode, seances, paiements) {
   const compteur = { PREVUE: 0, EFFECTUEE: 0, MANQUEE: 0, ANNULEE: 0 };
   let minutesEffectuees = 0;
@@ -37,8 +44,16 @@ function buildRecap(assignation, periode, seances, paiements) {
   }
 
   const realise = { seancesEffectuees: compteur.EFFECTUEE, minutesEffectuees };
-  const duClient = montantDu(assignation.uniteTarif, assignation.tarifClient, realise);
-  const duProf = montantDu(assignation.uniteTarif, assignation.tarifProf, realise);
+  const applicable = dansPeriode(assignation, periode);
+  const du = (tarif) => {
+    if (!applicable) return 0;
+    const total = montantDu(assignation.uniteTarif, tarif, realise);
+    if (assignation.uniteTarif !== 'MOIS') return total;
+    if (!seances.length) return 0;
+    return Math.round(total * (seances.length - compteur.ANNULEE) / seances.length);
+  };
+  const duClient = du(assignation.tarifClient);
+  const duProf = du(assignation.tarifProf);
   const client = sommeParStatut(paiements, 'CLIENT_VERS_ADMIN');
   const prof = sommeParStatut(paiements, 'ADMIN_VERS_PROF');
   const { fin } = monthBounds(periode);
@@ -54,7 +69,7 @@ function buildRecap(assignation, periode, seances, paiements) {
       heuresEffectuees: Math.round((minutesEffectuees / 60) * 100) / 100,
     },
     // Mois termine et plus aucune seance en attente : le prof peut etre paye
-    moisComplet: fin < today() && compteur.PREVUE === 0,
+    moisComplet: applicable && fin < today() && compteur.PREVUE === 0,
     client: {
       du: fromCents(duClient),
       paye: fromCents(client.paye),
@@ -71,9 +86,22 @@ function buildRecap(assignation, periode, seances, paiements) {
   };
 }
 
+async function verifierPaiement(assignation, paiement, transaction) {
+  if (!dansPeriode(assignation, paiement)) {
+    throw AppError.conflict("Ce mois est hors de la période de l’assignation");
+  }
+  if (paiement.sens !== 'ADMIN_VERS_PROF' || paiement.statut !== 'PAYE') return;
+  const { debut, fin } = monthBounds(paiement);
+  if (fin >= today() || await Seance.count({
+    where: { assignationId: assignation.id, statut: 'PREVUE', dateSeance: { [Op.between]: [debut, fin] } },
+    transaction,
+  })) throw AppError.conflict("Le mois doit être terminé sans séance encore prévue pour régler le professeur");
+}
+
 async function recapMensuel(assignation, periode) {
   const { debut, fin } = monthBounds(periode);
-  const [seances, paiements] = await Promise.all([
+  const [tarif, seances, paiements] = await Promise.all([
+    tarifDuMois(assignation, periode),
     Seance.findAll({
       where: { assignationId: assignation.id, dateSeance: { [Op.between]: [debut, fin] } },
       attributes: ['statut', 'heureDebut', 'heureFin'],
@@ -83,7 +111,7 @@ async function recapMensuel(assignation, periode) {
       attributes: ['sens', 'statut', 'montant'],
     }),
   ]);
-  return buildRecap(assignation, periode, seances, paiements);
+  return buildRecap(tarif, periode, seances, paiements);
 }
 
-module.exports = { montantDu, buildRecap, recapMensuel };
+module.exports = { verifierPaiement, montantDu, buildRecap, recapMensuel };

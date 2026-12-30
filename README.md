@@ -10,7 +10,7 @@ Stack : Node.js (>= 20), Express 5, Sequelize 6, MySQL 8.0.16+ ou MariaDB 10.5+ 
 npm install
 cp .env.example .env        # puis renseigner DB_* , JWT_SECRET et ADMIN_*
 npm run db:create           # crée la base en utf8mb4 (inutile chez Hostinger : base créée dans hPanel)
-npm run db:migrate          # crée les tables
+npm run db:migrate          # initialisation manuelle uniquement sur une base neuve
 npm run db:seed             # villes, spécialités et niveaux de départ
 npm run admin:create        # crée le compte administrateur défini dans .env
 npm run dev                 # http://localhost:4000/api/health
@@ -130,3 +130,56 @@ Envoyés par SMTP (boîte Hostinger) via `services/emailService.js`, au format H
 ## Documentation
 
 La modélisation et les règles de gestion sont dans [docs/alloprof_modelisation.md](docs/alloprof_modelisation.md).
+
+## Mise à niveau des tarifs et des paiements
+
+Sur une base existante, le démarrage du backend (`node server.js` ou `npm start`)
+vérifie les migrations avant de servir les requêtes et de lancer les tâches planifiées.
+Le frontend ne touche jamais au schéma. Déployer le backend puis le frontend.
+Ne pas ajouter de commande de migration à la compilation ni de deuxième processus de migration.
+
+### Déploiement
+
+1. Avant le déploiement, vérifier qu’une sauvegarde récente de la base cible est restaurable.
+2. Inclure les fichiers de `migrations/`, `config/startupMigrations.json` et `services/startupMigrations.js`.
+   Le compte MySQL doit pouvoir utiliser GET_LOCK, lire et compléter SequelizeMeta,
+   créer la nouvelle table et référencer assignations. Aucun besoin de sequelize-cli au démarrage.
+3. Redémarrer le backend. Contrôler le journal `[migration] Schéma à jour` et la réponse de
+   `GET /api/health`. Un redémarrage sans changement applique zéro migration.
+
+La migration `20261230000000-tarifs.js` ajoute `tarifs_assignation` sans modifier les lignes
+existantes. Les tarifs écrasés avant la mise à niveau ne sont pas récupérables par cette migration.
+En cas de retour à l’ancienne version, conserver cette table et son historique.
+
+### Préparer les migrations suivantes
+
+Les quatre migrations du socle doivent déjà figurer dans `SequelizeMeta`.
+Sur une base entièrement neuve uniquement, utiliser la procédure d’initialisation en début de fichier.
+Ne jamais modifier une migration déjà déployée. Créer un nouveau fichier JS daté, avec
+une seule instruction SQL additive dans `up(queryInterface)` via `queryInterface.sequelize.query`.
+Limiter les changements automatiques à une création de table ou un ajout de colonne compatible
+avec les données et l'ancienne version. Éviter les suppressions en cascade et les retours destructifs.
+Tester sur une copie isolée, examiner le SQL, puis ajouter le nom du fichier et son empreinte
+(`sha256sum migrations/<fichier>.js`) à la fin de `approved` dans `config/startupMigrations.json`.
+Livrer les deux fichiers ensemble. L’empreinte lie la validation au fichier relu.
+Pour une transformation de données, préparer une intervention distincte avec sauvegarde et contrôle.
+
+### En cas d'arrêt
+
+Le serveur refuse de démarrer si un fichier manque, si l’historique est incohérent, si le
+verrou de démarrage est indisponible ou si la migration échoue. Le verrou MySQL protège
+les instances connectées au même serveur. Les DDL MySQL peuvent être validés avant
+l’écriture dans SequelizeMeta. Après une interruption, comparer le schéma réel et
+`SELECT name FROM SequelizeMeta ORDER BY name` avant toute correction. Ne pas supprimer
+une table ni lancer un undo pour débloquer le démarrage. Aucun rollback ou seed automatique.
+
+### Règles de facturation
+
+- Lors d’un changement, les mois passés et les mois ayant déjà un paiement PAYE conservent les deux tarifs et leur unité. Les autres mois utilisent le nouveau tarif.
+- Le forfait mensuel est nul hors période ou sans séance. Sinon, multiplier le forfait par la proportion de séances non annulées parmi les séances enregistrées du mois. Une séance manquée compte dans le forfait.
+- Le paiement d’un professeur peut rester en attente. Le passage à PAYE exige un mois terminé sans séance PREVUE. Hors période, la création d’un paiement renvoie 409.
+- Une prolongation ou une reprise vérifie les conflits de créneaux. La modification du planning pendant une suspension prend effet à la reprise.
+
+En recette, vérifier le changement de tarif après paiement, le refus d’un règlement
+professeur anticipé, la prolongation sur un créneau occupé et le remplacement du planning
+pendant une suspension. Contrôler les calendriers des deux utilisateurs après reprise.

@@ -1,3 +1,4 @@
+const { verifierPaiement } = require('../services/paiementService');
 const { sequelize, Paiement, Assignation, Demande } = require('../models');
 const { notify } = require('../services/notificationService');
 const q = require('../utils/query');
@@ -52,10 +53,10 @@ async function list(req, res) {
 }
 
 async function create(req, res) {
-  const assignation = await Assignation.findByPk(req.body.assignationId);
-  if (!assignation) throw AppError.notFound('Assignation introuvable');
-
   const paiement = await sequelize.transaction(async (transaction) => {
+    const assignation = await Assignation.findByPk(req.body.assignationId, { transaction, lock: true });
+    if (!assignation) throw AppError.notFound('Assignation introuvable');
+    await verifierPaiement(assignation, req.body, transaction);
     const created = await Paiement.create(avecDatePaiement(req.body), { transaction });
     await notifierSiPaye(created, null, { transaction });
     return created;
@@ -64,13 +65,17 @@ async function create(req, res) {
 }
 
 async function update(req, res) {
-  const paiement = await Paiement.findByPk(req.params.id);
-  if (!paiement) throw AppError.notFound('Paiement introuvable');
-  const avant = paiement.statut;
-
-  await sequelize.transaction(async (transaction) => {
-    await paiement.update(avecDatePaiement(q.defined(req.body), paiement), { transaction });
-    await notifierSiPaye(paiement, avant, { transaction });
+  const paiement = await sequelize.transaction(async (transaction) => {
+    const ligne = await Paiement.findByPk(req.params.id, { transaction, lock: true });
+    if (!ligne) throw AppError.notFound('Paiement introuvable');
+    const avant = ligne.statut;
+    if (avant !== 'PAYE' && req.body.statut === 'PAYE') {
+      const assignation = await Assignation.findByPk(ligne.assignationId, { transaction, lock: true });
+      await verifierPaiement(assignation, { ...ligne.get(), statut: 'PAYE' }, transaction);
+    }
+    await ligne.update(avecDatePaiement(q.defined(req.body), ligne), { transaction });
+    await notifierSiPaye(ligne, avant, { transaction });
+    return ligne;
   });
   res.json(paiement);
 }

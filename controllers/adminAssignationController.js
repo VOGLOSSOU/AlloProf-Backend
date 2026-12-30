@@ -1,3 +1,4 @@
+const { archiverTarif } = require('../services/tarifService');
 const { Op } = require('sequelize');
 const {
   sequelize, Assignation, CreneauHebdo, Demande, Professeur, User, Seance, Paiement,
@@ -55,6 +56,7 @@ async function create(req, res) {
   planning.assertNoInternalOverlap(creneaux);
 
   const id = await sequelize.transaction(async (transaction) => {
+    await Professeur.findByPk(data.professeurId, { transaction, lock: true });
     await planning.assertNoProfConflict({ ...data, creneaux }, { transaction });
 
     const assignation = await Assignation.create(data, { transaction });
@@ -114,17 +116,37 @@ async function get(req, res) {
   res.json({ ...assignation.toJSON(), paiements });
 }
 
-// Tarifs / date de fin. Les tarifs s'appliquent au calcul des mois non encore regles.
+// Sérialiser les écritures de planning pour un même professeur avant toute lecture des créneaux.
+async function modifierAssignation(id, operation) {
+  const initial = await findOr404(id);
+  return sequelize.transaction(async (transaction) => {
+    await Professeur.findByPk(initial.professeurId, { transaction, lock: true });
+    const assignation = await Assignation.findByPk(id, {
+      include: [{ model: Demande, as: 'demande' }], transaction, lock: true,
+    });
+    if (!assignation) throw AppError.notFound('Assignation introuvable');
+    return operation(assignation, transaction);
+  });
+}
+
 async function update(req, res) {
-  const assignation = await findOr404(req.params.id);
-  if (assignation.statut === 'TERMINEE') throw AppError.conflict('Assignation terminée : modification impossible');
+  await modifierAssignation(req.params.id, async (assignation, transaction) => {
+    if (assignation.statut === 'TERMINEE') throw AppError.conflict('Assignation terminée : modification impossible');
 
-  const values = q.defined(req.body);
-  if (values.dateFin && values.dateFin < assignation.dateDebut) {
-    throw AppError.badRequest('La date de fin doit être après la date de début');
-  }
+    const values = q.defined(req.body);
+    if (values.dateFin && values.dateFin < assignation.dateDebut) {
+      throw AppError.badRequest('La date de fin doit être après la date de début');
+    }
 
-  await sequelize.transaction(async (transaction) => {
+    if (assignation.statut === 'ACTIVE' && 'dateFin' in values && assignation.dateFin
+        && (!values.dateFin || values.dateFin > assignation.dateFin)) {
+      const creneaux = await CreneauHebdo.findAll({ where: { assignationId: assignation.id }, transaction });
+      await planning.assertNoProfConflict({
+        professeurId: assignation.professeurId, dateDebut: assignation.dateDebut,
+        dateFin: values.dateFin, creneaux, excludeAssignationId: assignation.id,
+      }, { transaction });
+    }
+    await archiverTarif(assignation, values, transaction);
     await assignation.update(values, { transaction });
     if ('dateFin' in values) {
       if (values.dateFin) {
@@ -137,16 +159,15 @@ async function update(req, res) {
     }
   });
 
-  res.json(await findAssignation(assignation.id));
+  res.json(await findAssignation(req.params.id));
 }
 
 async function changeStatut(req, res) {
   const { statut, relancerDemande } = req.body;
-  const assignation = await findOr404(req.params.id);
-  if (assignation.statut === statut) return res.json(await findAssignation(assignation.id));
-  if (assignation.statut === 'TERMINEE') throw AppError.conflict('Une assignation terminée ne peut pas être réactivée');
+  await modifierAssignation(req.params.id, async (assignation, transaction) => {
+    if (assignation.statut === statut) return;
+    if (assignation.statut === 'TERMINEE') throw AppError.conflict('Une assignation terminée ne peut pas être réactivée');
 
-  await sequelize.transaction(async (transaction) => {
     const seancesFutures = { assignationId: assignation.id, dateSeance: { [Op.gte]: today() } };
 
     if (statut === 'ACTIVE') {
@@ -168,7 +189,10 @@ async function changeStatut(req, res) {
       await assignation.update({ statut }, { transaction });
       await Seance.update(
         { statut: 'PREVUE', motifAnnulation: null },
-        { where: { ...seancesFutures, statut: 'ANNULEE', motifAnnulation: MOTIF_SUSPENSION }, transaction },
+        { where: {
+          ...seancesFutures, statut: 'ANNULEE', motifAnnulation: MOTIF_SUSPENSION,
+          dateSeance: { [Op.gte]: today(), ...(assignation.dateFin && { [Op.lte]: assignation.dateFin }) },
+        }, transaction },
       );
       assignation.creneaux = creneaux;
       await planning.generateUpcoming(assignation, { transaction });
@@ -196,16 +220,15 @@ async function changeStatut(req, res) {
     }, { transaction });
   });
 
-  res.json(await findAssignation(assignation.id));
+  res.json(await findAssignation(req.params.id));
 }
 
 async function replaceCreneaux(req, res) {
-  const assignation = await findOr404(req.params.id);
-  if (assignation.statut === 'TERMINEE') throw AppError.conflict('Assignation terminée : modification impossible');
-  const { creneaux } = req.body;
-  planning.assertNoInternalOverlap(creneaux);
+  await modifierAssignation(req.params.id, async (assignation, transaction) => {
+    if (assignation.statut === 'TERMINEE') throw AppError.conflict('Assignation terminée : modification impossible');
+    const { creneaux } = req.body;
+    planning.assertNoInternalOverlap(creneaux);
 
-  await sequelize.transaction(async (transaction) => {
     if (assignation.statut === 'ACTIVE') {
       await planning.assertNoProfConflict({
         professeurId: assignation.professeurId,
@@ -215,6 +238,13 @@ async function replaceCreneaux(req, res) {
         excludeAssignationId: assignation.id,
       }, { transaction });
     }
+    if (assignation.statut === 'SUSPENDUE') {
+      // Les anciens créneaux ne doivent pas réapparaître à la reprise.
+      await Seance.destroy({ where: {
+        assignationId: assignation.id, dateSeance: { [Op.gte]: today() },
+        statut: 'ANNULEE', motifAnnulation: MOTIF_SUSPENSION,
+      }, transaction });
+    }
     await planning.replaceCreneaux(assignation, creneaux, { transaction });
     await notifierParties(assignation, {
       type: 'PLANNING_MODIFIE',
@@ -223,14 +253,15 @@ async function replaceCreneaux(req, res) {
     }, { transaction });
   });
 
-  res.json(await findAssignation(assignation.id));
+  res.json(await findAssignation(req.params.id));
 }
 
 // Planifier un mois plus lointain a l'avance (le mois courant et le suivant sont automatiques)
 async function genererSeances(req, res) {
-  const assignation = await findOr404(req.params.id);
-  if (assignation.statut !== 'ACTIVE') throw AppError.conflict("L'assignation n'est pas active");
-  const total = await planning.generateSeances(assignation, req.body, { from: today() });
+  const total = await modifierAssignation(req.params.id, async (assignation, transaction) => {
+    if (assignation.statut !== 'ACTIVE') throw AppError.conflict("L'assignation n'est pas active");
+    return planning.generateSeances(assignation, req.body, { from: today(), transaction });
+  });
   res.json({ seancesPlanifiees: total });
 }
 

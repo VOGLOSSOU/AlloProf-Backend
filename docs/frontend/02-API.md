@@ -160,7 +160,7 @@ interface Recap {
   marge: number;                      // du client - du prof
 }
 // Montants du récap : de vrais nombres (pas des chaînes).
-// Calcul du "du" : SEANCE = nb séances EFFECTUEE x tarif ; HEURE = heures effectuées x tarif ; MOIS = forfait.
+// Calcul du "du" : SEANCE = nb séances EFFECTUEE x tarif ; HEURE = heures effectuées x tarif ; MOIS = forfait au prorata des séances non annulées, zéro sans séance ou hors période.
 ```
 
 ## 4. Erreurs

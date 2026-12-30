@@ -4,6 +4,8 @@ const app = require('./app');
 const { sequelize } = require('./models');
 const { startScheduler } = require('./jobs/scheduler');
 
+const { migrateOnStartup } = require('./services/startupMigrations');
+
 const PORT = Number(process.env.PORT) || 4000;
 
 async function start() {
@@ -17,6 +19,14 @@ async function start() {
     console.log('Connexion MySQL OK');
   } catch (err) {
     console.error('Impossible de se connecter a MySQL :', err.message);
+    process.exit(1);
+  }
+
+  try {
+    await migrateOnStartup(sequelize);
+  } catch (err) {
+    console.error('[migration] Démarrage interrompu :', err.message);
+    await sequelize.close();
     process.exit(1);
   }
 
